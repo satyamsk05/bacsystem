@@ -64,6 +64,22 @@ public final class TelegramConfig {
      * the Telegram Bot API; callers must never log this value.
      */
     public String buildSendMessageUrl() {
-        return "https://api.telegram.org/bot" + botToken + "/sendMessage";
+        return buildEndpointUrl("sendMessage");
+    }
+
+    public String buildSendPhotoUrl() {
+        return buildEndpointUrl("sendPhoto");
+    }
+
+    public String buildSendVideoUrl() {
+        return buildEndpointUrl("sendVideo");
+    }
+
+    public String buildSendDocumentUrl() {
+        return buildEndpointUrl("sendDocument");
+    }
+
+    private String buildEndpointUrl(String method) {
+        return "https://api.telegram.org/bot" + botToken + "/" + method;
     }
 }

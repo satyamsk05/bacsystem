@@ -4,19 +4,21 @@ import android.app.Application;
 
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.network.TelegramClient;
+import com.smsforwarder.app.service.MediaBackupManager;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Holds a single secure settings store, a single OkHttp-backed Telegram client and a
- * single background sender thread. All Telegram calls are serialized through this one
- * thread, so messages are delivered in order without spawning threads per event.
+ * Holds a single secure settings store, a single OkHttp-backed Telegram client,
+ * a high-priority single thread for SMS/notification text, and a separate backup manager
+ * so large photo/video uploads never delay urgent SMS or OTP alerts.
  */
 public class ForwarderApplication extends Application {
 
     private SettingsRepository settingsRepository;
     private TelegramClient telegramClient;
+    private MediaBackupManager mediaBackupManager;
 
     private final ExecutorService senderExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "telegram-sender");
@@ -36,6 +38,14 @@ public class ForwarderApplication extends Application {
             telegramClient = new TelegramClient();
         }
         return telegramClient;
+    }
+
+    public synchronized MediaBackupManager getMediaBackupManager() {
+        if (mediaBackupManager == null) {
+            mediaBackupManager = new MediaBackupManager(
+                    this, getSettingsRepository(), getTelegramClient());
+        }
+        return mediaBackupManager;
     }
 
     /**

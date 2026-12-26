@@ -19,6 +19,7 @@ public final class SettingsRepository {
     private static final String KEY_BOT_TOKEN = "bot_token";
     private static final String KEY_CHAT_ID = "chat_id";
     private static final String KEY_FORWARDING_ENABLED = "forwarding_enabled";
+    private static final String KEY_MEDIA_BACKUP_ENABLED = "media_backup_enabled";
 
     private final SharedPreferences prefs;
 
@@ -77,5 +78,13 @@ public final class SettingsRepository {
 
     public void setForwardingEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_FORWARDING_ENABLED, enabled).apply();
+    }
+
+    public boolean isMediaBackupEnabled() {
+        return prefs.getBoolean(KEY_MEDIA_BACKUP_ENABLED, false);
+    }
+
+    public void setMediaBackupEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_MEDIA_BACKUP_ENABLED, enabled).apply();
     }
 }

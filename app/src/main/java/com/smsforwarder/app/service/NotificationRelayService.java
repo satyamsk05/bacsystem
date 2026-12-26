@@ -14,14 +14,18 @@ import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
 import com.smsforwarder.app.util.MessageFormatter;
+import com.smsforwarder.app.util.NotificationFilter;
 
 /**
- * Forwards notifications posted by other apps (app name + title + text) to Telegram.
- * Group-summary notifications and this app's own notifications are skipped.
+ * Forwards useful notifications posted by user apps (app name + title + text) to Telegram.
+ * System apps, hotspot/tethering alerts, ongoing/progress/foreground-service notifications,
+ * group summaries, and rapid duplicates are filtered out to prevent spam.
  */
 public class NotificationRelayService extends NotificationListenerService {
 
     private static final String TAG = "NotificationRelay";
+
+    private final NotificationFilter notificationFilter = new NotificationFilter();
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
@@ -35,12 +39,13 @@ public class NotificationRelayService extends NotificationListenerService {
         }
         ForwarderApplication app = (ForwarderApplication) appContext;
 
-        // Never forward our own foreground-service notification.
-        if (appContext.getPackageName().equals(sbn.getPackageName())) {
-            return;
-        }
-        // A group summary repeats the content of its child notifications; skip duplicates.
-        if ((sbn.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) {
+        Notification notification = sbn.getNotification();
+        String packageName = sbn.getPackageName();
+
+        // Fast-path filter before touching storage or extracting extras.
+        if (sbn.isOngoing()
+                || NotificationFilter.shouldSkipPackage(packageName, appContext.getPackageName())
+                || NotificationFilter.shouldSkipFlagsOrCategory(notification.flags, notification.category)) {
             return;
         }
 
@@ -53,17 +58,24 @@ public class NotificationRelayService extends NotificationListenerService {
             return;
         }
 
-        Bundle extras = sbn.getNotification().extras;
+        Bundle extras = notification.extras;
         if (extras == null) {
             return;
         }
         String title = charSequenceToString(extras.getCharSequence(Notification.EXTRA_TITLE));
         String text = extractText(extras);
-        if (title.isEmpty() && text.isEmpty()) {
+        if (!notificationFilter.shouldForward(
+                packageName,
+                appContext.getPackageName(),
+                notification.flags,
+                notification.category,
+                title,
+                text,
+                System.currentTimeMillis())) {
             return;
         }
 
-        String appName = resolveAppName(appContext, sbn.getPackageName());
+        String appName = resolveAppName(appContext, packageName);
         String message = MessageFormatter.formatNotification(appName, title, text);
 
         final TelegramClient client = app.getTelegramClient();

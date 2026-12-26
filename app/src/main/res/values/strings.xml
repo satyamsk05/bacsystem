@@ -22,7 +22,7 @@
     <string name="notif_title">Notification access</string>
     <string name="notif_status_granted">Allowed</string>
     <string name="notif_status_missing">Not allowed</string>
-    <string name="notif_description">Read notifications posted by other apps.</string>
+    <string name="notif_description">Useful app notifications only. System, hotspot, ongoing and duplicate alerts are filtered out.</string>
 
     <string name="battery_title">Battery optimization</string>
     <string name="battery_status_unrestricted">Unrestricted</string>
@@ -31,6 +31,20 @@
 
     <string name="action_grant">Grant</string>
     <string name="action_allow">Allow</string>
+
+    <!-- Media backup card -->
+    <string name="section_media">Photos &amp; videos backup</string>
+    <string name="media_backup_title">Back up photos &amp; videos</string>
+    <string name="media_backup_description">Sends gallery photos and videos (up to 50 MB each) to your Telegram chat without duplicates.</string>
+    <string name="media_status_granted">Granted</string>
+    <string name="media_status_partial">Partial access (selected items only)</string>
+    <string name="media_status_missing">Permission needed</string>
+    <string name="media_progress_idle">Synced: %1$d · Skipped (&gt;50 MB): %2$d</string>
+    <string name="media_progress_uploading">Uploading… Synced: %1$d · Skipped (&gt;50 MB): %2$d</string>
+    <string name="message_media_permission_required">Grant Photos &amp; videos permission first.</string>
+    <string name="message_media_permission_denied">Photos &amp; videos permission was not granted. Enable it in App Info → Permissions.</string>
+    <string name="message_media_backup_on">Photos &amp; videos backup enabled.</string>
+    <string name="message_media_backup_off">Photos &amp; videos backup turned off.</string>
 
     <!-- Telegram settings card -->
     <string name="section_telegram">Telegram settings</string>
@@ -42,7 +56,7 @@
     <string name="action_send_test">Send test</string>
     <string name="action_sending">Sending…</string>
 
-    <string name="privacy_note">Runs only on this phone. No analytics and no other servers — messages go only to api.telegram.org.</string>
+    <string name="privacy_note">Runs only on this phone. No analytics and no other servers — SMS, useful app notifications, and enabled media backup go only to api.telegram.org.</string>
 
     <!-- Foreground service notification -->
     <string name="notification_channel_name">Forwarding status</string>

@@ -53,6 +53,52 @@ public final class PermissionHelper {
                 && powerManager.isIgnoringBatteryOptimizations(context.getPackageName());
     }
 
+    /**
+     * Runtime permissions needed for backing up photos and videos to Telegram.
+     * Supports Android 14+ partial access (READ_MEDIA_VISUAL_USER_SELECTED).
+     */
+    public static String[] getMissingMediaPermissions(Context context) {
+        if (hasMediaPermissions(context)) {
+            return new String[0];
+        }
+        List<String> missing = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            addIfMissing(context, missing, Manifest.permission.READ_MEDIA_IMAGES);
+            addIfMissing(context, missing, Manifest.permission.READ_MEDIA_VIDEO);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                addIfMissing(context, missing, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+            }
+        } else {
+            addIfMissing(context, missing, Manifest.permission.READ_EXTERNAL_STORAGE);
+        }
+        return missing.toArray(new String[0]);
+    }
+
+    public static boolean hasMediaPermissions(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            boolean fullGranted = isGranted(context, Manifest.permission.READ_MEDIA_IMAGES)
+                    && isGranted(context, Manifest.permission.READ_MEDIA_VIDEO);
+            if (fullGranted) {
+                return true;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                return isGranted(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+            }
+            return false;
+        }
+        return isGranted(context, Manifest.permission.READ_EXTERNAL_STORAGE);
+    }
+
+    public static boolean hasPartialMediaAccessOnly(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return false;
+        }
+        boolean fullGranted = isGranted(context, Manifest.permission.READ_MEDIA_IMAGES)
+                && isGranted(context, Manifest.permission.READ_MEDIA_VIDEO);
+        return !fullGranted
+                && isGranted(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+    }
+
     private static void addIfMissing(Context context, List<String> missing, String permission) {
         if (!isGranted(context, permission)) {
             missing.add(permission);

@@ -29,6 +29,7 @@ import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
 import com.smsforwarder.app.service.ForwardingService;
+import com.smsforwarder.app.service.MediaBackupManager;
 import com.smsforwarder.app.util.MessageFormatter;
 import com.smsforwarder.app.util.PermissionHelper;
 
@@ -47,7 +48,9 @@ public class ForwarderActivity extends AppCompatActivity {
     private TextInputEditText editToken;
     private TextInputEditText editChatId;
     private MaterialSwitch switchForwarding;
+    private MaterialSwitch switchMediaBackup;
     private MaterialButton btnGrantPermissions;
+    private MaterialButton btnGrantMedia;
     private MaterialButton btnNotificationAccess;
     private MaterialButton btnBattery;
     private MaterialButton btnSave;
@@ -57,17 +60,34 @@ public class ForwarderActivity extends AppCompatActivity {
     private TextView textPermissionStatus;
     private TextView textNotificationStatus;
     private TextView textBatteryStatus;
+    private TextView textMediaPermissionStatus;
+    private TextView textMediaProgress;
     private TextView textUnsaved;
 
     private String savedToken = "";
     private String savedChatId = "";
     private boolean isTesting = false;
     private boolean updatingSwitch = false;
+    private boolean updatingMediaSwitch = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mediaProgressUpdater = new Runnable() {
+        @Override
+        public void run() {
+            if (isDestroyed()) {
+                return;
+            }
+            updateMediaStatusUi();
+            mainHandler.postDelayed(this, 2_000L);
+        }
+    };
 
     private final ActivityResultLauncher<String[]> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
                     this::onPermissionResult);
+
+    private final ActivityResultLauncher<String[]> mediaPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                    this::onMediaPermissionResult);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,6 +112,14 @@ public class ForwarderActivity extends AppCompatActivity {
         super.onResume();
         // Picks up permission / notification-access / battery changes and reconciles the switch.
         refreshSystemState(true);
+        mainHandler.removeCallbacks(mediaProgressUpdater);
+        mainHandler.post(mediaProgressUpdater);
+    }
+
+    @Override
+    protected void onPause() {
+        mainHandler.removeCallbacks(mediaProgressUpdater);
+        super.onPause();
     }
 
     @Override
@@ -104,7 +132,9 @@ public class ForwarderActivity extends AppCompatActivity {
         editToken = findViewById(R.id.edit_token);
         editChatId = findViewById(R.id.edit_chat_id);
         switchForwarding = findViewById(R.id.switch_forwarding);
+        switchMediaBackup = findViewById(R.id.switch_media_backup);
         btnGrantPermissions = findViewById(R.id.btn_grant_permissions);
+        btnGrantMedia = findViewById(R.id.btn_grant_media);
         btnNotificationAccess = findViewById(R.id.btn_notification_access);
         btnBattery = findViewById(R.id.btn_battery);
         btnSave = findViewById(R.id.btn_save);
@@ -114,6 +144,8 @@ public class ForwarderActivity extends AppCompatActivity {
         textPermissionStatus = findViewById(R.id.text_permission_status);
         textNotificationStatus = findViewById(R.id.text_notification_status);
         textBatteryStatus = findViewById(R.id.text_battery_status);
+        textMediaPermissionStatus = findViewById(R.id.text_media_permission_status);
+        textMediaProgress = findViewById(R.id.text_media_progress);
         textUnsaved = findViewById(R.id.text_unsaved);
     }
 
@@ -146,7 +178,14 @@ public class ForwarderActivity extends AppCompatActivity {
             }
             handleForwardingToggled(isChecked);
         });
+        switchMediaBackup.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (updatingMediaSwitch) {
+                return;
+            }
+            handleMediaBackupToggled(isChecked);
+        });
         btnGrantPermissions.setOnClickListener(v -> requestRuntimePermissions());
+        btnGrantMedia.setOnClickListener(v -> requestMediaPermissions());
         btnNotificationAccess.setOnClickListener(v -> openNotificationAccessSettings());
         btnBattery.setOnClickListener(v -> requestBatteryExemption());
         btnSave.setOnClickListener(v -> saveSettings());
@@ -208,8 +247,99 @@ public class ForwarderActivity extends AppCompatActivity {
         setSwitchChecked(enabled);
         updateStatusUi(enabled, setupComplete);
         updateChecklistUi(runtimeGranted, listenerGranted, batteryIgnored);
+        updateMediaStatusUi();
         updateUnsavedState();
         updateActionButtons();
+    }
+
+    private void updateMediaStatusUi() {
+        boolean mediaGranted = PermissionHelper.hasMediaPermissions(this);
+        boolean partialOnly = PermissionHelper.hasPartialMediaAccessOnly(this);
+        boolean mediaEnabled = repository.isMediaBackupEnabled();
+        if (mediaEnabled && !mediaGranted) {
+            repository.setMediaBackupEnabled(false);
+            mediaEnabled = false;
+            app.getMediaBackupManager().stop();
+        }
+
+        if (switchMediaBackup.isChecked() != mediaEnabled) {
+            updatingMediaSwitch = true;
+            try {
+                switchMediaBackup.setChecked(mediaEnabled);
+            } finally {
+                updatingMediaSwitch = false;
+            }
+        }
+
+        int okColor = ContextCompat.getColor(this, R.color.status_ok_text);
+        int warnColor = ContextCompat.getColor(this, R.color.status_warn_text);
+        if (mediaGranted && !partialOnly) {
+            textMediaPermissionStatus.setText(R.string.media_status_granted);
+            textMediaPermissionStatus.setTextColor(okColor);
+            btnGrantMedia.setVisibility(View.GONE);
+        } else if (partialOnly) {
+            textMediaPermissionStatus.setText(R.string.media_status_partial);
+            textMediaPermissionStatus.setTextColor(warnColor);
+            btnGrantMedia.setVisibility(View.VISIBLE);
+        } else {
+            textMediaPermissionStatus.setText(R.string.media_status_missing);
+            textMediaPermissionStatus.setTextColor(warnColor);
+            btnGrantMedia.setVisibility(View.VISIBLE);
+        }
+
+        MediaBackupManager manager = app.getMediaBackupManager();
+        int progressRes = manager.isUploading()
+                ? R.string.media_progress_uploading
+                : R.string.media_progress_idle;
+        textMediaProgress.setText(getString(progressRes,
+                manager.getSyncedCount(), manager.getSkippedCount()));
+    }
+
+    private void handleMediaBackupToggled(boolean enabled) {
+        if (!enabled) {
+            repository.setMediaBackupEnabled(false);
+            app.getMediaBackupManager().stop();
+            showMessage(getString(R.string.message_media_backup_off));
+            updateMediaStatusUi();
+            return;
+        }
+        if (!PermissionHelper.hasMediaPermissions(this)) {
+            updatingMediaSwitch = true;
+            try {
+                switchMediaBackup.setChecked(false);
+            } finally {
+                updatingMediaSwitch = false;
+            }
+            showMessage(getString(R.string.message_media_permission_required));
+            requestMediaPermissions();
+            return;
+        }
+        repository.setMediaBackupEnabled(true);
+        if (repository.isForwardingEnabled()) {
+            try {
+                ForwardingService.refreshMediaBackup(this);
+            } catch (RuntimeException e) {
+                app.getMediaBackupManager().start();
+            }
+        }
+        showMessage(getString(R.string.message_media_backup_on));
+        updateMediaStatusUi();
+    }
+
+    private void requestMediaPermissions() {
+        String[] missing = PermissionHelper.getMissingMediaPermissions(this);
+        if (missing.length == 0) {
+            updateMediaStatusUi();
+            return;
+        }
+        mediaPermissionLauncher.launch(missing);
+    }
+
+    private void onMediaPermissionResult(Map<String, Boolean> result) {
+        updateMediaStatusUi();
+        if (!PermissionHelper.hasMediaPermissions(this)) {
+            showMessage(getString(R.string.message_media_permission_denied));
+        }
     }
 
     private void setSwitchChecked(boolean checked) {

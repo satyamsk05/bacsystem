@@ -29,12 +29,19 @@ public class ForwardingService extends Service {
 
     private static final String ACTION_START = "com.smsforwarder.app.action.START";
     private static final String ACTION_STOP = "com.smsforwarder.app.action.STOP";
+    private static final String ACTION_REFRESH_MEDIA = "com.smsforwarder.app.action.REFRESH_MEDIA";
     private static final String CHANNEL_ID = "forwarding_status";
     private static final int NOTIFICATION_ID = 1001;
 
     public static void start(Context context) {
         Context appContext = context.getApplicationContext();
         Intent intent = new Intent(appContext, ForwardingService.class).setAction(ACTION_START);
+        ContextCompat.startForegroundService(appContext, intent);
+    }
+
+    public static void refreshMediaBackup(Context context) {
+        Context appContext = context.getApplicationContext();
+        Intent intent = new Intent(appContext, ForwardingService.class).setAction(ACTION_REFRESH_MEDIA);
         ContextCompat.startForegroundService(appContext, intent);
     }
 
@@ -51,19 +58,22 @@ public class ForwardingService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        SettingsRepository repository =
-                ((ForwarderApplication) getApplication()).getSettingsRepository();
+        ForwarderApplication app = (ForwarderApplication) getApplication();
+        SettingsRepository repository = app.getSettingsRepository();
+        MediaBackupManager mediaBackup = app.getMediaBackupManager();
         String action = intent != null ? intent.getAction() : null;
 
         if (ACTION_STOP.equals(action)) {
             // "Turn off" action on the ongoing notification.
             repository.setForwardingEnabled(false);
+            mediaBackup.stop();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return START_NOT_STICKY;
         }
 
         if (!repository.isForwardingEnabled()) {
+            mediaBackup.stop();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return START_NOT_STICKY;
@@ -76,11 +86,14 @@ public class ForwardingService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
+        // Start or stop MediaStore photo/video backup based on the user's toggle & permissions.
+        mediaBackup.start();
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        ((ForwarderApplication) getApplication()).getMediaBackupManager().stop();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
