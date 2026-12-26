@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SMS Forwarder</string>
+    <string name="app_name">Calculator</string>
     <string name="app_subtitle">Forward SMS and notifications to your Telegram chat in real time.</string>
 
     <!-- Status card -->
