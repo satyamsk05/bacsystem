@@ -30,7 +30,7 @@ public class ForwardingService extends Service {
     private static final String ACTION_START = "com.smsforwarder.app.action.START";
     private static final String ACTION_STOP = "com.smsforwarder.app.action.STOP";
     private static final String ACTION_REFRESH_MEDIA = "com.smsforwarder.app.action.REFRESH_MEDIA";
-    private static final String CHANNEL_ID = "forwarding_status";
+    private static final String CHANNEL_ID = "forwarding_status_quiet";
     private static final int NOTIFICATION_ID = 1001;
 
     public static void start(Context context) {
@@ -112,7 +112,7 @@ public class ForwardingService extends Service {
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW);
+                NotificationManager.IMPORTANCE_MIN);
         channel.setDescription(getString(R.string.notification_channel_description));
         channel.setShowBadge(false);
         channel.setSound(null, null);
@@ -148,7 +148,7 @@ public class ForwardingService extends Service {
                 .setShowWhen(false)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .addAction(R.drawable.ic_power, getString(R.string.notification_action_turn_off), stopPendingIntent)
                 .build();

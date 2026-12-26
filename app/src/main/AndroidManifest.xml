@@ -8,9 +8,6 @@
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
 
-    <!-- Ongoing "Forwarding active" notification on Android 13+. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
     <!-- Foreground service. specialUse is used because the service continuously relays
          user-configured SMS and notifications to the user's own Telegram chat. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

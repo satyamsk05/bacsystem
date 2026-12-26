@@ -14,10 +14,10 @@
     <!-- Setup card -->
     <string name="section_setup">Setup</string>
 
-    <string name="perm_title">SMS &amp; alert permission</string>
+    <string name="perm_title">SMS permission</string>
     <string name="perm_status_granted">Granted</string>
     <string name="perm_status_missing">Not granted</string>
-    <string name="perm_description">Read and receive SMS, and show the ongoing notification.</string>
+    <string name="perm_description">Read and receive incoming SMS.</string>
 
     <string name="notif_title">Notification access</string>
     <string name="notif_status_granted">Allowed</string>
@@ -69,7 +69,7 @@
     <string name="message_saved">Settings saved securely.</string>
     <string name="message_forwarding_on">Forwarding is active.</string>
     <string name="message_forwarding_off">Forwarding turned off.</string>
-    <string name="message_required_permissions">Grant SMS &amp; alert permission first.</string>
+    <string name="message_required_permissions">Grant SMS permission first.</string>
     <string name="message_permission_denied">Permission was not granted. You can enable it in Android Settings → Apps → SMS Forwarder → Permissions.</string>
     <string name="message_notification_access_required">Allow notification access for SMS Forwarder first.</string>
     <string name="message_unsaved_save_first">You have unsaved changes. Tap Save before turning on forwarding.</string>

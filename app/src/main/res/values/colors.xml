@@ -20,7 +20,7 @@
     <color name="status_off_text">#46554F</color>
     <color name="status_warn_text">#8A5200</color>
 
-    <color name="ic_launcher_background">#0B6E5B</color>
+    <color name="ic_launcher_background">#000000</color>
 
     <!-- Calculator-styled main screen (fixed light colors, matching the reference UI). -->
     <color name="calc_background">#EDEDEF</color>

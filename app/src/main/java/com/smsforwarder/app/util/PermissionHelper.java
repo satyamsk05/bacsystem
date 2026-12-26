@@ -18,15 +18,12 @@ public final class PermissionHelper {
 
     /**
      * Runtime permissions needed before forwarding can be switched on:
-     * RECEIVE_SMS, READ_SMS and (on Android 13+) POST_NOTIFICATIONS for the ongoing notification.
+     * RECEIVE_SMS and READ_SMS only (no POST_NOTIFICATIONS prompt).
      */
     public static String[] getMissingRuntimePermissions(Context context) {
         List<String> missing = new ArrayList<>();
         addIfMissing(context, missing, Manifest.permission.RECEIVE_SMS);
         addIfMissing(context, missing, Manifest.permission.READ_SMS);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            addIfMissing(context, missing, Manifest.permission.POST_NOTIFICATIONS);
-        }
         return missing.toArray(new String[0]);
     }
 
