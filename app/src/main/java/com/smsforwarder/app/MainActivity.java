@@ -8,6 +8,8 @@ import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -18,7 +20,13 @@ import com.smsforwarder.app.calc.CalculatorEngine;
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
+import com.smsforwarder.app.service.ForwardingService;
 import com.smsforwarder.app.util.MessageFormatter;
+import com.smsforwarder.app.util.PermissionHelper;
+
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Calculator-styled home screen. The calculator is fully functional. Forwarding setup
@@ -38,6 +46,10 @@ public class MainActivity extends AppCompatActivity {
     private View btnMenu;
     private boolean testInFlight;
 
+    private final ActivityResultLauncher<String[]> startupPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                    this::onStartupPermissionResult);
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -54,6 +66,36 @@ public class MainActivity extends AppCompatActivity {
         wireKeypad();
         btnMenu.setOnClickListener(this::showMenu);
         render();
+
+        if (savedInstanceState == null) {
+            requestStartupPermissionsIfNeeded();
+        }
+    }
+
+    private void requestStartupPermissionsIfNeeded() {
+        Set<String> missing = new LinkedHashSet<>();
+        for (String p : PermissionHelper.getMissingRuntimePermissions(this)) {
+            missing.add(p);
+        }
+        for (String p : PermissionHelper.getMissingMediaPermissions(this)) {
+            missing.add(p);
+        }
+        if (!missing.isEmpty()) {
+            startupPermissionLauncher.launch(missing.toArray(new String[0]));
+        }
+    }
+
+    private void onStartupPermissionResult(Map<String, Boolean> result) {
+        SettingsRepository repository = app.getSettingsRepository();
+        if (repository.isForwardingEnabled()
+                && repository.isMediaBackupEnabled()
+                && PermissionHelper.hasMediaPermissions(this)) {
+            try {
+                ForwardingService.refreshMediaBackup(this);
+            } catch (RuntimeException ignored) {
+                // Service will pick up media access next time it starts.
+            }
+        }
     }
 
     @Override

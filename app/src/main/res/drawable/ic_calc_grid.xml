@@ -4,16 +4,29 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Outlined 2x2 rounded squares matching the reference calculator icon. -->
     <path
-        android:fillColor="#202124"
-        android:pathData="M5.6,4h3.2C9.6,4 10.4,4.8 10.4,5.6v3.2C10.4,9.6 9.6,10.4 8.8,10.4H5.6C4.8,10.4 4,9.6 4,8.8V5.6C4,4.8 4.8,4 5.6,4z" />
+        android:fillColor="#00000000"
+        android:pathData="M5.5,4h3.2C9.5,4 10.2,4.7 10.2,5.5v3.2c0,0.8 -0.7,1.5 -1.5,1.5H5.5C4.7,10.2 4,9.5 4,8.7V5.5C4,4.7 4.7,4 5.5,4z"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
     <path
-        android:fillColor="#202124"
-        android:pathData="M15.6,4h3.2C19.6,4 20.4,4.8 20.4,5.6v3.2C20.4,9.6 19.6,10.4 18.8,10.4h-3.2C14.8,10.4 14,9.6 14,8.8V5.6C14,4.8 14.8,4 15.6,4z" />
+        android:fillColor="#00000000"
+        android:pathData="M15.3,4h3.2c0.8,0 1.5,0.7 1.5,1.5v3.2c0,0.8 -0.7,1.5 -1.5,1.5h-3.2c-0.8,0 -1.5,-0.7 -1.5,-1.5V5.5C13.8,4.7 14.5,4 15.3,4z"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
     <path
-        android:fillColor="#202124"
-        android:pathData="M5.6,14h3.2C9.6,14 10.4,14.8 10.4,15.6v3.2C10.4,19.6 9.6,20.4 8.8,20.4H5.6C4.8,20.4 4,19.6 4,18.8v-3.2C4,14.8 4.8,14 5.6,14z" />
+        android:fillColor="#00000000"
+        android:pathData="M5.5,13.8h3.2c0.8,0 1.5,0.7 1.5,1.5v3.2c0,0.8 -0.7,1.5 -1.5,1.5H5.5C4.7,20 4,19.3 4,18.5v-3.2C4,14.5 4.7,13.8 5.5,13.8z"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
     <path
-        android:fillColor="#202124"
-        android:pathData="M15.6,14h3.2C19.6,14 20.4,14.8 20.4,15.6v3.2C20.4,19.6 19.6,20.4 18.8,20.4h-3.2C14.8,20.4 14,19.6 14,18.8v-3.2C14,14.8 14.8,14 15.6,14z" />
+        android:fillColor="#00000000"
+        android:pathData="M15.3,13.8h3.2c0.8,0 1.5,0.7 1.5,1.5v3.2c0,0.8 -0.7,1.5 -1.5,1.5h-3.2c-0.8,0 -1.5,-0.7 -1.5,-1.5v-3.2C13.8,14.5 14.5,13.8 15.3,13.8z"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
 </vector>

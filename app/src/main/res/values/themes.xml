@@ -65,41 +65,42 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">horizontal</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:layout_marginTop">9dp</item>
+        <item name="android:layout_marginTop">11dp</item>
     </style>
 
     <style name="Widget.SMSForwarder.CalcKey" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">5dp</item>
-        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
         <item name="android:background">@drawable/bg_calc_num</item>
         <item name="android:gravity">center</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:textColor">@color/calc_text</item>
-        <item name="android:textSize">32sp</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textSize">31sp</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="Widget.SMSForwarder.CalcKey.Function">
         <item name="android:background">@drawable/bg_calc_func</item>
-        <item name="android:textSize">25sp</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Widget.SMSForwarder.CalcKey.Operator">
         <item name="android:background">@drawable/bg_calc_func</item>
-        <item name="android:textSize">34sp</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textSize">38sp</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="Widget.SMSForwarder.CalcKey.Equals">
         <item name="android:background">@drawable/bg_calc_equals</item>
         <item name="android:textColor">#FFFFFF</item>
-        <item name="android:textSize">38sp</item>
+        <item name="android:textSize">40sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -108,12 +109,12 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">5dp</item>
-        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
         <item name="android:background">@drawable/bg_calc_func</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:padding">19dp</item>
+        <item name="android:padding">25dp</item>
         <item name="android:scaleType">fitCenter</item>
     </style>
 </resources>

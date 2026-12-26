@@ -4,7 +4,19 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Two diagonal arrows pointing inward (matches reference calculator zoom/collapse icon). -->
     <path
-        android:fillColor="#202124"
-        android:pathData="M15,3l2.3,2.3 -2.89,2.87 1.42,1.42L18.7,6.7 21,9V3zM3,9l2.3,-2.3 2.87,2.89 1.42,-1.42L6.7,5.3 9,3H3zM9,21l-2.3,-2.3 2.89,-2.87 -1.42,-1.42L5.3,17.3 3,15v6zM21,15l-2.3,2.3 -2.87,-2.89 -1.42,1.42 2.89,2.87L15,21h6z" />
+        android:fillColor="#00000000"
+        android:pathData="M4,4L9.5,9.5M9.5,5.5V9.5H5.5"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.75" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20,20L14.5,14.5M14.5,18.5V14.5H18.5"
+        android:strokeColor="#1C1C1E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.75" />
 </vector>
