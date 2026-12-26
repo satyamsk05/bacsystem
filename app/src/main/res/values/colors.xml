@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#0B6E5B</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#B4F1DF</color>
+    <color name="brand_on_primary_container">#002019</color>
+
+    <color name="screen_background">#F5F8F6</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="card_stroke">#E0E7E3</color>
+    <color name="divider">#E4EAE7</color>
+
+    <color name="text_primary">#16201C</color>
+    <color name="text_secondary">#5A6862</color>
+    <color name="outline">#7A8882</color>
+
+    <color name="status_ok_bg">#D3F3E3</color>
+    <color name="status_ok_text">#0A5C3D</color>
+    <color name="status_off_bg">#E6ECE9</color>
+    <color name="status_off_text">#46554F</color>
+    <color name="status_warn_text">#8A5200</color>
+
+    <color name="ic_launcher_background">#0B6E5B</color>
+
+    <!-- Calculator-styled main screen (fixed light colors, matching the reference UI). -->
+    <color name="calc_background">#EDEDEF</color>
+    <color name="calc_text">#202124</color>
+    <color name="calc_text_secondary">#6B6B70</color>
+    <color name="calc_accent">#F5871F</color>
+</resources>

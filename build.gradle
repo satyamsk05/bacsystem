@@ -1,0 +1,4 @@
+// Top-level build file. Pure Java app: no Kotlin plugin is applied anywhere.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

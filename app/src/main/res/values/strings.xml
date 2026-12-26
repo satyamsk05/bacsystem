@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SMS Forwarder</string>
+    <string name="app_subtitle">Forward SMS and notifications to your Telegram chat in real time.</string>
+
+    <!-- Status card -->
+    <string name="status_title">Forwarding</string>
+    <string name="status_active">ACTIVE</string>
+    <string name="status_off">OFF</string>
+    <string name="status_summary_active">Forwarding SMS and notifications to Telegram.</string>
+    <string name="status_summary_ready">Ready. Turn on forwarding to start.</string>
+    <string name="status_summary_setup">Complete the setup checklist below, then turn on forwarding.</string>
+
+    <!-- Setup card -->
+    <string name="section_setup">Setup</string>
+
+    <string name="perm_title">SMS &amp; alert permission</string>
+    <string name="perm_status_granted">Granted</string>
+    <string name="perm_status_missing">Not granted</string>
+    <string name="perm_description">Read and receive SMS, and show the ongoing notification.</string>
+
+    <string name="notif_title">Notification access</string>
+    <string name="notif_status_granted">Allowed</string>
+    <string name="notif_status_missing">Not allowed</string>
+    <string name="notif_description">Read notifications posted by other apps.</string>
+
+    <string name="battery_title">Battery optimization</string>
+    <string name="battery_status_unrestricted">Unrestricted</string>
+    <string name="battery_status_optimized">Optimized — allowing is recommended</string>
+    <string name="battery_description">Keeps Android from stopping background forwarding.</string>
+
+    <string name="action_grant">Grant</string>
+    <string name="action_allow">Allow</string>
+
+    <!-- Telegram settings card -->
+    <string name="section_telegram">Telegram settings</string>
+    <string name="hint_bot_token">Bot token</string>
+    <string name="hint_chat_id">Chat ID</string>
+    <string name="helper_credentials">Your bot token and Chat ID are already filled in. Change them only if you want to use a different bot.</string>
+    <string name="unsaved_changes">You have unsaved changes. Tap Save to apply them.</string>
+    <string name="action_save">Save</string>
+    <string name="action_send_test">Send test</string>
+    <string name="action_sending">Sending…</string>
+
+    <string name="privacy_note">Runs only on this phone. No analytics and no other servers — messages go only to api.telegram.org.</string>
+
+    <!-- Foreground service notification -->
+    <string name="notification_channel_name">Forwarding status</string>
+    <string name="notification_channel_description">Shows when SMS and notifications are being forwarded to Telegram.</string>
+    <string name="notification_title">Forwarding active</string>
+    <string name="notification_text">SMS and notifications are being relayed to Telegram.</string>
+    <string name="notification_action_turn_off">Turn off</string>
+
+    <!-- Snackbar messages -->
+    <string name="message_saved">Settings saved securely.</string>
+    <string name="message_forwarding_on">Forwarding is active.</string>
+    <string name="message_forwarding_off">Forwarding turned off.</string>
+    <string name="message_required_permissions">Grant SMS &amp; alert permission first.</string>
+    <string name="message_permission_denied">Permission was not granted. You can enable it in Android Settings → Apps → SMS Forwarder → Permissions.</string>
+    <string name="message_notification_access_required">Allow notification access for SMS Forwarder first.</string>
+    <string name="message_unsaved_save_first">You have unsaved changes. Tap Save before turning on forwarding.</string>
+    <string name="message_config_required">Enter and save a valid bot token and Chat ID first.</string>
+    <string name="message_service_start_failed">Could not start the forwarding service. Try again.</string>
+    <string name="message_forwarding_auto_off">Forwarding was turned off because setup is incomplete.</string>
+    <string name="message_settings_save_failed">Could not save settings securely.</string>
+    <string name="message_test_sent">Test message sent. Check your Telegram chat.</string>
+    <string name="message_test_failed">Test failed: %1$s</string>
+    <string name="message_battery_settings_unavailable">Could not open battery optimization settings.</string>
+    <string name="message_notification_settings_unavailable">Could not open notification access settings.</string>
+    <string name="message_test_not_started">Could not send the test message.</string>
+
+    <!-- Calculator-styled main screen -->
+    <string name="calc_ac">AC</string>
+    <string name="calc_percent">%</string>
+    <string name="calc_backspace">Backspace</string>
+    <string name="calc_divide">÷</string>
+    <string name="calc_multiply">×</string>
+    <string name="calc_subtract">−</string>
+    <string name="calc_add">+</string>
+    <string name="calc_equals">=</string>
+    <string name="calc_7">7</string>
+    <string name="calc_8">8</string>
+    <string name="calc_9">9</string>
+    <string name="calc_4">4</string>
+    <string name="calc_5">5</string>
+    <string name="calc_6">6</string>
+    <string name="calc_1">1</string>
+    <string name="calc_2">2</string>
+    <string name="calc_3">3</string>
+    <string name="calc_00">00</string>
+    <string name="calc_0">0</string>
+    <string name="calc_decimal">.</string>
+    <string name="calc_math_symbol">√π\ne=</string>
+    <string name="calc_more_options">More options</string>
+
+    <!-- Overflow menu / forwarding setup -->
+    <string name="menu_forwarding_settings">Forwarding setup</string>
+    <string name="menu_send_test">Send test message</string>
+    <string name="forwarder_title">Forwarding setup</string>
+    <string name="nav_back">Back</string>
+
+    <!-- Credential validation -->
+    <string name="error_token_required">Bot token is required.</string>
+    <string name="error_token_invalid">Bot token looks invalid. Copy it from @BotFather (format: 123456789:AA…).</string>
+    <string name="error_chat_required">Chat ID is required.</string>
+    <string name="error_chat_spaces">Chat ID cannot contain spaces.</string>
+    <string name="error_chat_url">Use a numeric chat ID or @channelusername, not a t.me link.</string>
+</resources>

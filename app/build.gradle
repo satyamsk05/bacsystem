@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.smsforwarder.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.smsforwarder.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+
+        // The UI is English-only; strip translated library resources to keep the APK small.
+        resourceConfigurations += ['en']
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            // R8 removes unused code and resources. This is what keeps the APK small.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+}
+
+dependencies {
+    // UI: XML layouts + Material Components (no Compose, no Kotlin UI).
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.activity:activity:1.9.3'
+
+    // EncryptedSharedPreferences (Android Keystore backed). Latest stable release.
+    // The class is deprecated in 1.1.0 but still fully functional; it is used here
+    // because encrypted storage of the bot token is a requirement.
+    implementation 'androidx.security:security-crypto:1.1.0'
+
+    // HTTPS client for Telegram Bot API only. OkHttp is Java-friendly and has no native code.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    testImplementation 'junit:junit:4.13.2'
+}
