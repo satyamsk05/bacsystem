@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build APK
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Test & Build Debug APK
+    name: Test, Build & Sign APK
     runs-on: ubuntu-latest
 
     steps:
@@ -31,13 +31,77 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - name: Run unit tests and build debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - name: Run unit tests and build unsigned release APK
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
 
-      - name: Upload Debug APK
+      - name: Align, sign (v1+v2+v3), and verify release APK
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS"
+
+          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED="app/build/outputs/apk/release/SMSForwarder-release.apk"
+          KS="$RUNNER_TEMP/release.jks"
+
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASS:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASS:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$KS"
+            KS_PASS="$KEYSTORE_PASS"
+            ALIAS="$KEY_ALIAS"
+            K_PASS="$KEY_PASS"
+            echo "Using repository release keystore."
+          else
+            KS_PASS="smsforwarder-release-pass"
+            ALIAS="smsforwarder"
+            K_PASS="$KS_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KS" \
+              -storetype PKCS12 \
+              -alias "$ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$KS_PASS" \
+              -keypass "$K_PASS" \
+              -dname "CN=SMS Forwarder, OU=Mobile, O=Personal, L=Local, S=Local, C=IN"
+            echo "Generated temporary release keystore (add RELEASE_KEYSTORE_B64 secret to keep updates signed with the same key)."
+          fi
+
+          # Zipalign before signing with v1/v2/v3
+          "$BUILD_TOOLS/zipalign" -p -f -v 4 "$UNSIGNED" "$ALIGNED" | tail -n 5
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KS" \
+            --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$ALIAS" \
+            --key-pass "pass:$K_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$SIGNED" \
+            "$ALIGNED"
+
+          echo "=== apksigner verify ==="
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$SIGNED"
+
+          echo "=== zipalign verify ==="
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$SIGNED" | tail -n 5
+
+          echo "=== aapt2 dump badging ==="
+          "$BUILD_TOOLS/aapt2" dump badging "$SIGNED" | head -n 45
+
+          ls -lh "$SIGNED"
+
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SMSForwarder-release-apk
+          path: app/build/outputs/apk/release/SMSForwarder-release.apk
           if-no-files-found: error
           retention-days: 30
