@@ -50,7 +50,7 @@ public class NotificationRelayService extends NotificationListenerService {
         }
 
         SettingsRepository repository = app.getSettingsRepository();
-        if (!repository.isForwardingEnabled()) {
+        if (!repository.isForwardingEnabled() || !repository.isNotificationEnabled()) {
             return;
         }
         TelegramConfig config = repository.getConfig();

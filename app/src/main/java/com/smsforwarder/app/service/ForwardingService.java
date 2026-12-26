@@ -61,11 +61,13 @@ public class ForwardingService extends Service {
         ForwarderApplication app = (ForwarderApplication) getApplication();
         SettingsRepository repository = app.getSettingsRepository();
         MediaBackupManager mediaBackup = app.getMediaBackupManager();
+        TelegramCommandPoller commandPoller = app.getCommandPoller();
         String action = intent != null ? intent.getAction() : null;
 
         if (ACTION_STOP.equals(action)) {
             // "Turn off" action on the ongoing notification.
             repository.setForwardingEnabled(false);
+            commandPoller.stop();
             mediaBackup.stop();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -73,6 +75,7 @@ public class ForwardingService extends Service {
         }
 
         if (!repository.isForwardingEnabled()) {
+            commandPoller.stop();
             mediaBackup.stop();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -88,12 +91,16 @@ public class ForwardingService extends Service {
         }
         // Start or stop MediaStore photo/video backup based on the user's toggle & permissions.
         mediaBackup.start();
+        // Start listening for authorized Telegram bot commands (msg, notification, photo, video, stop).
+        commandPoller.start();
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
-        ((ForwarderApplication) getApplication()).getMediaBackupManager().stop();
+        ForwarderApplication app = (ForwarderApplication) getApplication();
+        app.getCommandPoller().stop();
+        app.getMediaBackupManager().stop();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

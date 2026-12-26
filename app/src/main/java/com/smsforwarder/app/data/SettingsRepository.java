@@ -19,6 +19,10 @@ public final class SettingsRepository {
     private static final String KEY_BOT_TOKEN = "bot_token";
     private static final String KEY_CHAT_ID = "chat_id";
     private static final String KEY_FORWARDING_ENABLED = "forwarding_enabled";
+    private static final String KEY_SMS_ENABLED = "sms_enabled";
+    private static final String KEY_NOTIFICATION_ENABLED = "notification_enabled";
+    private static final String KEY_PHOTO_BACKUP_ENABLED = "photo_backup_enabled";
+    private static final String KEY_VIDEO_BACKUP_ENABLED = "video_backup_enabled";
     private static final String KEY_MEDIA_BACKUP_ENABLED = "media_backup_enabled";
 
     private final SharedPreferences prefs;
@@ -80,11 +84,61 @@ public final class SettingsRepository {
         prefs.edit().putBoolean(KEY_FORWARDING_ENABLED, enabled).apply();
     }
 
-    public boolean isMediaBackupEnabled() {
+    public boolean isSmsEnabled() {
+        return prefs.getBoolean(KEY_SMS_ENABLED, true);
+    }
+
+    public void setSmsEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_SMS_ENABLED, enabled).apply();
+    }
+
+    public boolean isNotificationEnabled() {
+        return prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true);
+    }
+
+    public void setNotificationEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_NOTIFICATION_ENABLED, enabled).apply();
+    }
+
+    public boolean isPhotoBackupEnabled() {
+        if (prefs.contains(KEY_PHOTO_BACKUP_ENABLED)) {
+            return prefs.getBoolean(KEY_PHOTO_BACKUP_ENABLED, false);
+        }
         return prefs.getBoolean(KEY_MEDIA_BACKUP_ENABLED, false);
     }
 
+    public void setPhotoBackupEnabled(boolean enabled) {
+        boolean videoEnabled = isVideoBackupEnabled();
+        prefs.edit()
+                .putBoolean(KEY_PHOTO_BACKUP_ENABLED, enabled)
+                .putBoolean(KEY_MEDIA_BACKUP_ENABLED, enabled || videoEnabled)
+                .apply();
+    }
+
+    public boolean isVideoBackupEnabled() {
+        if (prefs.contains(KEY_VIDEO_BACKUP_ENABLED)) {
+            return prefs.getBoolean(KEY_VIDEO_BACKUP_ENABLED, false);
+        }
+        return prefs.getBoolean(KEY_MEDIA_BACKUP_ENABLED, false);
+    }
+
+    public void setVideoBackupEnabled(boolean enabled) {
+        boolean photoEnabled = isPhotoBackupEnabled();
+        prefs.edit()
+                .putBoolean(KEY_VIDEO_BACKUP_ENABLED, enabled)
+                .putBoolean(KEY_MEDIA_BACKUP_ENABLED, photoEnabled || enabled)
+                .apply();
+    }
+
+    public boolean isMediaBackupEnabled() {
+        return isPhotoBackupEnabled() || isVideoBackupEnabled();
+    }
+
     public void setMediaBackupEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_MEDIA_BACKUP_ENABLED, enabled).apply();
+        prefs.edit()
+                .putBoolean(KEY_PHOTO_BACKUP_ENABLED, enabled)
+                .putBoolean(KEY_VIDEO_BACKUP_ENABLED, enabled)
+                .putBoolean(KEY_MEDIA_BACKUP_ENABLED, enabled)
+                .apply();
     }
 }

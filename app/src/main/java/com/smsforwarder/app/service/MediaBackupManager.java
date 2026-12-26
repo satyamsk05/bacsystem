@@ -175,8 +175,12 @@ public final class MediaBackupManager {
         Set<String> skippedIds = new HashSet<>(getStringSet(KEY_SKIPPED_IDS));
 
         List<MediaItem> pending = new ArrayList<>();
-        collectMedia(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, sentIds, skippedIds, pending);
-        collectMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, sentIds, skippedIds, pending);
+        if (settingsRepository.isPhotoBackupEnabled()) {
+            collectMedia(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, sentIds, skippedIds, pending);
+        }
+        if (settingsRepository.isVideoBackupEnabled()) {
+            collectMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, sentIds, skippedIds, pending);
+        }
 
         if (pending.isEmpty()) {
             return;
@@ -202,6 +206,12 @@ public final class MediaBackupManager {
                 continue;
             }
 
+            if (item.isVideo && !settingsRepository.isVideoBackupEnabled()) {
+                continue;
+            }
+            if (!item.isVideo && !settingsRepository.isPhotoBackupEnabled()) {
+                continue;
+            }
             uploadingNow = true;
             TelegramClient.SendResult result = uploadItem(config, item);
             if (!result.isSuccess() && result.getStatusCode() == 429) {

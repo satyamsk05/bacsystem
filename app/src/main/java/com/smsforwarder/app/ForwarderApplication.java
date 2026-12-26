@@ -5,6 +5,7 @@ import android.app.Application;
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.network.TelegramClient;
 import com.smsforwarder.app.service.MediaBackupManager;
+import com.smsforwarder.app.service.TelegramCommandPoller;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,6 +20,7 @@ public class ForwarderApplication extends Application {
     private SettingsRepository settingsRepository;
     private TelegramClient telegramClient;
     private MediaBackupManager mediaBackupManager;
+    private TelegramCommandPoller commandPoller;
 
     private final ExecutorService senderExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "telegram-sender");
@@ -46,6 +48,14 @@ public class ForwarderApplication extends Application {
                     this, getSettingsRepository(), getTelegramClient());
         }
         return mediaBackupManager;
+    }
+
+    public synchronized TelegramCommandPoller getCommandPoller() {
+        if (commandPoller == null) {
+            commandPoller = new TelegramCommandPoller(
+                    this, getSettingsRepository(), getTelegramClient(), getMediaBackupManager());
+        }
+        return commandPoller;
     }
 
     /**

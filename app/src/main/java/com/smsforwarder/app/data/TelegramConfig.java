@@ -79,6 +79,13 @@ public final class TelegramConfig {
         return buildEndpointUrl("sendDocument");
     }
 
+    public String buildGetUpdatesUrl(long offset, int timeoutSeconds) {
+        return buildEndpointUrl("getUpdates")
+                + "?offset=" + offset
+                + "&timeout=" + timeoutSeconds
+                + "&allowed_updates=%5B%22message%22%5D";
+    }
+
     private String buildEndpointUrl(String method) {
         return "https://api.telegram.org/bot" + botToken + "/" + method;
     }

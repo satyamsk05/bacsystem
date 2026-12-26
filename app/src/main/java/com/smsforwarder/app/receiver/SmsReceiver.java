@@ -35,7 +35,9 @@ public class SmsReceiver extends BroadcastReceiver {
         ForwarderApplication app = (ForwarderApplication) appContext;
         SettingsRepository repository = app.getSettingsRepository();
 
-        if (!repository.isForwardingEnabled() || !PermissionHelper.hasSmsPermissions(appContext)) {
+        if (!repository.isForwardingEnabled()
+                || !repository.isSmsEnabled()
+                || !PermissionHelper.hasSmsPermissions(appContext)) {
             return;
         }
         TelegramConfig config = repository.getConfig();
