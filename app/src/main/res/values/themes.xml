@@ -33,7 +33,7 @@
         <item name="boxCornerRadiusBottomEnd">14dp</item>
     </style>
 
-    <style name="Widget.SMSForwarder.Divider">
+    <style name="Widget.SMSForwarder.Divider" parent="">
         <item name="android:layout_marginTop">12dp</item>
         <item name="android:layout_marginBottom">12dp</item>
         <item name="android:background">@color/divider</item>
@@ -60,7 +60,7 @@
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 
-    <style name="Widget.SMSForwarder.CalcRow">
+    <style name="Widget.SMSForwarder.CalcRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">horizontal</item>
@@ -68,7 +68,7 @@
         <item name="android:layout_marginTop">9dp</item>
     </style>
 
-    <style name="Widget.SMSForwarder.CalcKey">
+    <style name="Widget.SMSForwarder.CalcKey" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
@@ -104,7 +104,7 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <style name="Widget.SMSForwarder.CalcIconKey">
+    <style name="Widget.SMSForwarder.CalcIconKey" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
