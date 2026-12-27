@@ -190,25 +190,28 @@ public class MainActivity extends AppCompatActivity {
                     repository.setForwardingEnabled(true);
                     ensureServiceAndPermissions();
                 })
-                .setPositiveButton(R.string.setup_dialog_save, (dialog, which) -> {
+                .setPositiveButton(R.string.setup_dialog_save, null)
+                .create();
+        tokenDialog.setOnShowListener(d ->
+                tokenDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                     String entered = input.getText() == null ? "" : input.getText().toString().trim();
                     if (!entered.isEmpty()) {
-                        TelegramConfig current = repository.getConfig();
-                        String chatId = (current != null && !current.getChatId().isEmpty())
-                                ? current.getChatId()
-                                : DefaultCredentials.CHAT_ID;
-                        int err = TelegramConfig.validate(entered, chatId);
-                        if (err == 0) {
-                            repository.saveConfig(new TelegramConfig(entered, chatId));
-                        } else {
-                            showMessage(getString(err));
+                        String chatId = repository.getSharedChatId();
+                        if (chatId.isEmpty()) {
+                            chatId = DefaultCredentials.CHAT_ID;
                         }
+                        int err = TelegramConfig.validate(entered, chatId);
+                        if (err != 0) {
+                            input.setError(getString(err));
+                            return;
+                        }
+                        repository.saveSecondaryConfig(new TelegramConfig(entered, chatId));
                     }
                     repository.setTokenPromptShown(true);
                     repository.setForwardingEnabled(true);
+                    tokenDialog.dismiss();
                     ensureServiceAndPermissions();
-                })
-                .create();
+                }));
         tokenDialog.show();
     }
 

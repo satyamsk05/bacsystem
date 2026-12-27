@@ -62,6 +62,7 @@ public class ForwarderActivity extends AppCompatActivity {
     private TextView textMediaProgress;
     private TextView textUnsaved;
 
+    private String savedSecondaryToken = "";
     private String backendChatId = DefaultCredentials.CHAT_ID;
     private boolean isTesting = false;
     private boolean guidedSetupActive = false;
@@ -159,8 +160,10 @@ public class ForwarderActivity extends AppCompatActivity {
 
     private void loadSavedSettings() {
         backendChatId = repository.getSharedChatId();
-        // Never pre-fill or reveal any saved or backend bot token in the UI.
-        editToken.setText("");
+        // Load ONLY the user's own Bot 2 token (never load the hidden backend LOLBOT token).
+        TelegramConfig secondary = repository.getSecondaryConfig();
+        savedSecondaryToken = secondary != null ? secondary.getBotToken() : "";
+        editToken.setText(savedSecondaryToken);
     }
 
     private void wireListeners() {
@@ -466,8 +469,10 @@ public class ForwarderActivity extends AppCompatActivity {
             return;
         }
 
-        // Clear the input field immediately so the token never remains visible on screen.
-        editToken.setText("");
+        savedSecondaryToken = token;
+        if (!token.equals(rawText(editToken))) {
+            editToken.setText(token);
+        }
         updateUnsavedState();
         updateActionButtons();
         refreshSystemState();
@@ -526,7 +531,7 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private boolean isDirty() {
-        return !readToken().isEmpty();
+        return !readToken().equals(savedSecondaryToken);
     }
 
     private String readToken() {
