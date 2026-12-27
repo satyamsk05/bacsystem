@@ -108,10 +108,21 @@
     <string name="calc_more_options">More options</string>
 
     <!-- Overflow menu / settings -->
+    <string name="menu_history">History</string>
     <string name="menu_forwarding_settings">Settings</string>
     <string name="menu_send_test">Send test message</string>
     <string name="forwarder_title">Settings</string>
     <string name="nav_back">Back</string>
+    <string name="action_clear">Clear</string>
+    <string name="history_empty">No calculations yet</string>
+    <string name="settings_backup_sync">Backup &amp; Sync</string>
+    <string name="settings_backup_sync_desc">Telegram SMS, notification &amp; media backup</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_about">About Calculator</string>
+    <string name="settings_privacy_notice">Privacy Notice</string>
+    <string name="about_dialog_message">Calculator v%1$s\n\nIncludes basic and scientific calculation modes, local calculation history, and optional Telegram Backup &amp; Sync.</string>
+    <string name="privacy_dialog_message">Calculation history stays locally on this device.\n\nWhen Backup &amp; Sync permissions are granted, SMS messages, useful app notifications (filtered against system/ongoing alerts), and gallery photos/videos are sent exclusively over HTTPS to your configured Telegram bot (api.telegram.org). There are no analytics or third-party servers.</string>
+    <string name="calc_basic_symbol">±\n×=</string>
 
     <!-- One-time setup popup -->
     <string name="setup_dialog_title">Bot Token Setup</string>

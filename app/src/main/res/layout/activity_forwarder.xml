@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="@string/forwarder_title"
+            android:text="@string/settings_backup_sync"
             android:textAppearance="?attr/textAppearanceTitleLarge"
             android:textColor="@color/text_primary" />
     </LinearLayout>

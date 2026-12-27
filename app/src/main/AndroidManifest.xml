@@ -50,11 +50,23 @@
             </intent-filter>
         </activity>
 
-        <!-- Forwarding setup: permissions, on/off switch, optional credential override. -->
+        <!-- Calculation history screen. -->
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            android:label="@string/menu_history" />
+
+        <!-- Settings hub screen. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/forwarder_title" />
+
+        <!-- Backup & Sync setup: permissions, Telegram bot token, and media sync status. -->
         <activity
             android:name=".ForwarderActivity"
             android:exported="false"
-            android:label="@string/forwarder_title"
+            android:label="@string/settings_backup_sync"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Receives incoming SMS for every SIM. The permission ensures only the system

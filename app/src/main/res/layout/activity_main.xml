@@ -7,7 +7,7 @@
     android:background="@color/calc_background"
     android:orientation="vertical">
 
-    <!-- Top toolbar: decorative icons + overflow menu (the only way into forwarding setup). -->
+    <!-- Top toolbar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -36,18 +36,16 @@
             android:layout_weight="1" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="false"
-            android:focusable="false"
+            android:id="@+id/btn_toggle_scientific"
+            android:layout_width="44dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
             android:fontFamily="sans-serif"
             android:gravity="center"
             android:includeFontPadding="false"
             android:lineSpacingExtra="-3dp"
-            android:paddingStart="10dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="8dp"
             android:text="@string/calc_math_symbol"
             android:textColor="@color/calc_text"
             android:textSize="15sp" />
@@ -76,7 +74,7 @@
             android:src="@drawable/ic_more_vert" />
     </LinearLayout>
 
-    <!-- Display area: expression on top, big result below, orange cursor while typing. -->
+    <!-- Display area -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -85,7 +83,7 @@
         android:orientation="vertical"
         android:paddingStart="24dp"
         android:paddingEnd="22dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/text_expression"
@@ -108,7 +106,7 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/text_display"
                 android:layout_width="0dp"
-                android:layout_height="78dp"
+                android:layout_height="76dp"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif"
                 android:gravity="end|center_vertical"
@@ -116,21 +114,23 @@
                 android:maxLines="1"
                 android:textColor="@color/calc_text"
                 app:autoSizeMaxTextSize="60sp"
-                app:autoSizeMinTextSize="26sp"
+                app:autoSizeMinTextSize="24sp"
                 app:autoSizeStepGranularity="2sp"
                 app:autoSizeTextType="uniform" />
 
             <View
                 android:id="@+id/view_cursor"
                 android:layout_width="3dp"
-                android:layout_height="64dp"
+                android:layout_height="62dp"
                 android:layout_marginStart="5dp"
-                android:background="@color/calc_accent" />
+                android:background="@color/calc_accent"
+                android:visibility="invisible" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Keypad: 5 rows x 4 circular keys, matching the reference calculator. -->
+    <!-- BASIC KEYPAD (5 rows x 4 circular keys) -->
     <LinearLayout
+        android:id="@+id/keypad_basic"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -139,119 +139,106 @@
         android:paddingBottom="26dp">
 
         <LinearLayout style="@style/Widget.SMSForwarder.CalcRow">
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_ac"
-                style="@style/Widget.SMSForwarder.CalcKey.Function"
-                android:text="@string/calc_ac" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_percent"
-                style="@style/Widget.SMSForwarder.CalcKey.Function"
-                android:text="@string/calc_percent" />
-
-            <com.smsforwarder.app.ui.CalcIconButton
-                android:id="@+id/btn_backspace"
-                style="@style/Widget.SMSForwarder.CalcIconKey"
-                android:contentDescription="@string/calc_backspace"
-                android:src="@drawable/ic_calc_backspace" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_divide"
-                style="@style/Widget.SMSForwarder.CalcKey.Operator"
-                android:text="@string/calc_divide" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_ac" style="@style/Widget.SMSForwarder.CalcKey.Function" android:text="@string/calc_ac" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_percent" style="@style/Widget.SMSForwarder.CalcKey.Function" android:text="@string/calc_percent" />
+            <com.smsforwarder.app.ui.CalcIconButton android:id="@+id/btn_backspace" style="@style/Widget.SMSForwarder.CalcIconKey" android:contentDescription="@string/calc_backspace" android:src="@drawable/ic_calc_backspace" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_divide" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_divide" />
         </LinearLayout>
 
         <LinearLayout style="@style/Widget.SMSForwarder.CalcRow">
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_7"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_7" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_8"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_8" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_9"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_9" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_multiply"
-                style="@style/Widget.SMSForwarder.CalcKey.Operator"
-                android:text="@string/calc_multiply" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_7" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_7" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_8" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_8" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_9" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_9" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_multiply" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_multiply" />
         </LinearLayout>
 
         <LinearLayout style="@style/Widget.SMSForwarder.CalcRow">
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_4"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_4" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_5"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_5" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_6"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_6" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_subtract"
-                style="@style/Widget.SMSForwarder.CalcKey.Operator"
-                android:text="@string/calc_subtract" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_4" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_4" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_5" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_5" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_6" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_6" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_subtract" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_subtract" />
         </LinearLayout>
 
         <LinearLayout style="@style/Widget.SMSForwarder.CalcRow">
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_1"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_1" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_2"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_2" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_3"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_3" />
-
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_add"
-                style="@style/Widget.SMSForwarder.CalcKey.Operator"
-                android:text="@string/calc_add" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_1" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_1" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_2" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_2" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_3" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_3" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_add" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_add" />
         </LinearLayout>
 
         <LinearLayout style="@style/Widget.SMSForwarder.CalcRow">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_00" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_00" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_0" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_0" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_decimal" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_decimal" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/btn_equals" style="@style/Widget.SMSForwarder.CalcKey.Equals" android:text="@string/calc_equals" />
+        </LinearLayout>
+    </LinearLayout>
 
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_00"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_00" />
+    <!-- SCIENTIFIC KEYPAD (7 rows x 5 circular keys, toggled by top-right √π/e= button) -->
+    <LinearLayout
+        android:id="@+id/keypad_scientific"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="20dp"
+        android:visibility="gone">
 
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_0"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_0" />
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_sin" style="@style/Widget.SMSForwarder.CalcKey" android:text="sin" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_cos" style="@style/Widget.SMSForwarder.CalcKey" android:text="cos" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_tan" style="@style/Widget.SMSForwarder.CalcKey" android:text="tan" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_rad" style="@style/Widget.SMSForwarder.CalcKey" android:text="rad" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_deg" style="@style/Widget.SMSForwarder.CalcKey" android:text="deg" android:textColor="@color/calc_accent" android:textSize="17sp" />
+        </LinearLayout>
 
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_decimal"
-                style="@style/Widget.SMSForwarder.CalcKey"
-                android:text="@string/calc_decimal" />
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_log" style="@style/Widget.SMSForwarder.CalcKey" android:text="log" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_ln" style="@style/Widget.SMSForwarder.CalcKey" android:text="ln" android:textColor="#55555A" android:textSize="17sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_lparen" style="@style/Widget.SMSForwarder.CalcKey" android:text="(" android:textColor="#55555A" android:textSize="20sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_rparen" style="@style/Widget.SMSForwarder.CalcKey" android:text=")" android:textColor="#55555A" android:textSize="20sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_inv" style="@style/Widget.SMSForwarder.CalcKey" android:text="inv" android:textColor="#55555A" android:textSize="17sp" />
+        </LinearLayout>
 
-            <com.smsforwarder.app.ui.CalcButton
-                android:id="@+id/btn_equals"
-                style="@style/Widget.SMSForwarder.CalcKey.Equals"
-                android:text="@string/calc_equals" />
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_fact" style="@style/Widget.SMSForwarder.CalcKey" android:text="!" android:textColor="#55555A" android:textSize="21sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_ac" style="@style/Widget.SMSForwarder.CalcKey.Function" android:text="@string/calc_ac" android:textSize="18sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_percent" style="@style/Widget.SMSForwarder.CalcKey.Function" android:text="@string/calc_percent" android:textSize="19sp" />
+            <com.smsforwarder.app.ui.CalcIconButton android:id="@+id/sci_backspace" style="@style/Widget.SMSForwarder.CalcIconKey" android:contentDescription="@string/calc_backspace" android:padding="17dp" android:src="@drawable/ic_calc_backspace" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_divide" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_divide" android:textSize="29sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_pow" style="@style/Widget.SMSForwarder.CalcKey" android:text="^" android:textColor="#55555A" android:textSize="22sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_7" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_7" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_8" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_8" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_9" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_9" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_multiply" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_multiply" android:textSize="29sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_sqrt" style="@style/Widget.SMSForwarder.CalcKey" android:text="√" android:textColor="#55555A" android:textSize="21sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_4" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_4" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_5" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_5" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_6" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_6" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_subtract" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_subtract" android:textSize="29sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_pi" style="@style/Widget.SMSForwarder.CalcKey" android:text="π" android:textColor="#55555A" android:textSize="21sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_1" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_1" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_2" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_2" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_3" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_3" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_add" style="@style/Widget.SMSForwarder.CalcKey.Operator" android:text="@string/calc_add" android:textSize="29sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.SMSForwarder.CalcRow" android:layout_marginTop="8dp">
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_e" style="@style/Widget.SMSForwarder.CalcKey" android:text="e" android:textColor="#55555A" android:textSize="21sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_00" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_00" android:textSize="23sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_0" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_0" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_decimal" style="@style/Widget.SMSForwarder.CalcKey" android:text="@string/calc_decimal" android:textSize="24sp" />
+            <com.smsforwarder.app.ui.CalcButton android:id="@+id/sci_equals" style="@style/Widget.SMSForwarder.CalcKey.Equals" android:text="@string/calc_equals" android:textSize="31sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
