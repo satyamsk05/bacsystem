@@ -31,6 +31,9 @@
 
     <string name="action_grant">Grant</string>
     <string name="action_allow">Allow</string>
+    <string name="action_setup_all">Grant remaining permissions</string>
+    <string name="message_open_app_settings">Enable denied permissions from App Info → Permissions.</string>
+    <string name="message_open_notification_access">Turn on Notification access for Calculator (enable Allow restricted settings first if locked).</string>
 
     <!-- Media backup card -->
     <string name="section_media">Photos &amp; videos backup</string>

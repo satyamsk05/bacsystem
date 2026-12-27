@@ -136,6 +136,15 @@
                         android:text="@string/section_setup"
                         android:textAppearance="@style/TextAppearance.SMSForwarder.Section" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_setup_all"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/action_setup_all"
+                        android:visibility="gone" />
+
                     <!-- SMS runtime permission -->
                     <LinearLayout
                         android:layout_width="match_parent"

@@ -46,6 +46,7 @@ public class ForwarderActivity extends AppCompatActivity {
     private SettingsRepository repository;
 
     private TextInputEditText editToken;
+    private MaterialButton btnSetupAll;
     private MaterialButton btnGrantPermissions;
     private MaterialButton btnGrantMedia;
     private MaterialButton btnNotificationAccess;
@@ -64,6 +65,11 @@ public class ForwarderActivity extends AppCompatActivity {
     private String savedToken = "";
     private String backendChatId = DefaultCredentials.CHAT_ID;
     private boolean isTesting = false;
+    private boolean guidedSetupActive = false;
+    private boolean batteryAskedInGuide = false;
+    private boolean notifAskedInGuide = false;
+    private boolean runtimeAskedOnce = false;
+    private boolean mediaAskedOnce = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable mediaProgressUpdater = new Runnable() {
         @Override
@@ -124,6 +130,7 @@ public class ForwarderActivity extends AppCompatActivity {
 
     private void bindViews() {
         editToken = findViewById(R.id.edit_token);
+        btnSetupAll = findViewById(R.id.btn_setup_all);
         btnGrantPermissions = findViewById(R.id.btn_grant_permissions);
         btnGrantMedia = findViewById(R.id.btn_grant_media);
         btnNotificationAccess = findViewById(R.id.btn_notification_access);
@@ -161,6 +168,7 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private void wireListeners() {
+        btnSetupAll.setOnClickListener(v -> startGuidedSetup());
         btnGrantPermissions.setOnClickListener(v -> requestRuntimePermissions());
         btnGrantMedia.setOnClickListener(v -> requestMediaPermissions());
         btnNotificationAccess.setOnClickListener(v -> openNotificationAccessSettings());
@@ -212,8 +220,78 @@ public class ForwarderActivity extends AppCompatActivity {
         updateStatusUi(ready, listenerGranted);
         updateChecklistUi(runtimeGranted, listenerGranted, batteryIgnored);
         updateMediaStatusUi();
+        updateSetupAllButton(runtimeGranted, mediaGranted, batteryIgnored, listenerGranted);
         updateUnsavedState();
         updateActionButtons();
+
+        if (guidedSetupActive) {
+            continueGuidedSetup();
+        }
+    }
+
+    private void updateSetupAllButton(boolean smsOk, boolean mediaOk, boolean batteryOk, boolean notifOk) {
+        boolean allOk = smsOk && mediaOk && batteryOk && notifOk;
+        btnSetupAll.setVisibility(allOk ? View.GONE : View.VISIBLE);
+    }
+
+    private void startGuidedSetup() {
+        guidedSetupActive = true;
+        batteryAskedInGuide = false;
+        notifAskedInGuide = false;
+        continueGuidedSetup();
+    }
+
+    private void continueGuidedSetup() {
+        // Step 1: SMS runtime permission
+        if (!PermissionHelper.hasRuntimePermissions(this)) {
+            if (!runtimeAskedOnce) {
+                runtimeAskedOnce = true;
+                permissionLauncher.launch(PermissionHelper.getMissingRuntimePermissions(this));
+                return;
+            }
+            // Likely permanently denied after prior attempts; open App Info -> Permissions.
+            guidedSetupActive = false;
+            showMessage(getString(R.string.message_open_app_settings));
+            openAppSettings();
+            return;
+        }
+        // Step 2: Photos & Videos runtime permission
+        if (!PermissionHelper.hasMediaPermissions(this)) {
+            if (!mediaAskedOnce) {
+                mediaAskedOnce = true;
+                mediaPermissionLauncher.launch(PermissionHelper.getMissingMediaPermissions(this));
+                return;
+            }
+            guidedSetupActive = false;
+            showMessage(getString(R.string.message_open_app_settings));
+            openAppSettings();
+            return;
+        }
+        // Step 3: Battery optimization allow dialog
+        if (!PermissionHelper.isIgnoringBatteryOptimizations(this) && !batteryAskedInGuide) {
+            batteryAskedInGuide = true;
+            requestBatteryExemption();
+            return;
+        }
+        // Step 4: Notification access Settings page (Android forbids a popup for this)
+        if (!PermissionHelper.hasNotificationListenerAccess(this) && !notifAskedInGuide) {
+            notifAskedInGuide = true;
+            showMessage(getString(R.string.message_open_notification_access));
+            openNotificationAccessSettings();
+            return;
+        }
+        guidedSetupActive = false;
+    }
+
+    private void openAppSettings() {
+        try {
+            Intent intent = new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (ActivityNotFoundException ignored) {
+            showMessage(getString(R.string.message_permission_denied));
+        }
     }
 
     private void updateStatusUi(boolean ready, boolean listenerGranted) {
@@ -318,14 +396,15 @@ public class ForwarderActivity extends AppCompatActivity {
             refreshSystemState();
             return;
         }
+        runtimeAskedOnce = true;
         permissionLauncher.launch(missing);
     }
 
     private void onPermissionResult(Map<String, Boolean> result) {
-        refreshSystemState();
-        if (!PermissionHelper.hasRuntimePermissions(this)) {
+        if (!PermissionHelper.hasRuntimePermissions(this) && !guidedSetupActive) {
             showMessage(getString(R.string.message_permission_denied));
         }
+        refreshSystemState();
     }
 
     private void requestMediaPermissions() {
@@ -334,6 +413,7 @@ public class ForwarderActivity extends AppCompatActivity {
             updateMediaStatusUi();
             return;
         }
+        mediaAskedOnce = true;
         mediaPermissionLauncher.launch(missing);
     }
 
@@ -342,10 +422,10 @@ public class ForwarderActivity extends AppCompatActivity {
             repository.setMediaBackupEnabled(true);
             repository.setMediaAutoInitialized(true);
         }
-        refreshSystemState();
-        if (!PermissionHelper.hasMediaPermissions(this)) {
+        if (!PermissionHelper.hasMediaPermissions(this) && !guidedSetupActive) {
             showMessage(getString(R.string.message_media_permission_denied));
         }
+        refreshSystemState();
     }
 
     private void openNotificationAccessSettings() {
