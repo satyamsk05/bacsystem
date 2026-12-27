@@ -51,9 +51,9 @@
 
     <!-- Telegram settings card -->
     <string name="section_telegram">Telegram settings</string>
-    <string name="hint_bot_token">Separate bot token (optional)</string>
+    <string name="hint_bot_token">Bot token</string>
     <string name="hint_chat_id">Chat ID</string>
-    <string name="helper_credentials">The backend bot token is hidden and never shown here. Enter a separate bot token to add a second bot — each bot gets only the channels requested from it.</string>
+    <string name="helper_credentials" />
     <string name="unsaved_changes">You have unsaved changes. Tap Save to apply them.</string>
     <string name="action_save">Save</string>
     <string name="action_send_test">Send test</string>
@@ -128,9 +128,9 @@
     <string name="calc_basic_symbol">±\n×=</string>
 
     <!-- One-time setup popup -->
-    <string name="setup_dialog_title">Add Your Bot Token</string>
-    <string name="setup_dialog_message">Enter your separate Telegram bot token (or tap Skip to use only the hidden backend bot). This popup appears only once.</string>
-    <string name="setup_dialog_save">Save &amp; Continue</string>
+    <string name="setup_dialog_title">Bot Token</string>
+    <string name="setup_dialog_message" />
+    <string name="setup_dialog_save">Save</string>
     <string name="setup_dialog_skip">Skip</string>
 
     <!-- Credential validation -->

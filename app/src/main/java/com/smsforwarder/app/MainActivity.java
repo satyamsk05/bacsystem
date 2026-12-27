@@ -183,7 +183,6 @@ public class MainActivity extends AppCompatActivity {
 
         tokenDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.setup_dialog_title)
-                .setMessage(R.string.setup_dialog_message)
                 .setView(container)
                 .setCancelable(false)
                 .setNegativeButton(R.string.setup_dialog_skip, (dialog, which) -> {
