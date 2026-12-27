@@ -200,7 +200,7 @@ public final class TelegramCommandPoller {
                 } else {
                     settingsRepository.setVideoTargetBot(botId);
                     mediaBackupManager.start();
-                    reply = "Video backup: ON (videos <= 50 MB will come to this bot)";
+                    reply = "Video backup: ON (videos <= 500 MB; >50 MB sent in 45 MB parts)";
                 }
                 break;
             case VIDEO_OFF:
@@ -263,7 +263,7 @@ public final class TelegramCommandPoller {
                 + "• Photo backup: " + label(settingsRepository.getPhotoTargetBot(), thisBotId) + "\n"
                 + "• Video backup: " + label(settingsRepository.getVideoTargetBot(), thisBotId) + "\n"
                 + "• Synced media: " + mediaBackupManager.getSyncedCount()
-                + " | Skipped (>50 MB): " + mediaBackupManager.getSkippedCount();
+                + " | Skipped (>500 MB): " + mediaBackupManager.getSkippedCount();
     }
 
     private static String label(String target, String thisBotId) {

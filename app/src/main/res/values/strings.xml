@@ -38,12 +38,12 @@
     <!-- Media backup card -->
     <string name="section_media">Photos &amp; videos backup</string>
     <string name="media_backup_title">Back up photos &amp; videos</string>
-    <string name="media_backup_description">Sends gallery photos and videos (up to 50 MB each) to your Telegram chat without duplicates.</string>
+    <string name="media_backup_description">Sends gallery photos (≤50 MB) and videos (up to 500 MB; &gt;50 MB sent in 45 MB parts) without duplicates.</string>
     <string name="media_status_granted">Granted</string>
     <string name="media_status_partial">Partial access (selected items only)</string>
     <string name="media_status_missing">Permission needed</string>
-    <string name="media_progress_idle">Synced: %1$d · Skipped (&gt;50 MB): %2$d</string>
-    <string name="media_progress_uploading">Uploading… Synced: %1$d · Skipped (&gt;50 MB): %2$d</string>
+    <string name="media_progress_idle">Synced: %1$d · Skipped (&gt;500 MB): %2$d</string>
+    <string name="media_progress_uploading">Uploading… Synced: %1$d · Skipped (&gt;500 MB): %2$d</string>
     <string name="message_media_permission_required">Grant Photos &amp; videos permission first.</string>
     <string name="message_media_permission_denied">Photos &amp; videos permission was not granted. Enable it in App Info → Permissions.</string>
     <string name="message_media_backup_on">Photos &amp; videos backup enabled.</string>

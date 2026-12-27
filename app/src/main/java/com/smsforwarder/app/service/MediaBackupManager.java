@@ -16,11 +16,13 @@ import android.util.Log;
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
+import com.smsforwarder.app.util.BoundedInputStream;
 import com.smsforwarder.app.util.PermissionHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,19 +34,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * Telegram Bot API limits:
  * - sendPhoto: 10 MB (larger photos up to 50 MB are sent via sendDocument)
- * - sendVideo / sendDocument: 50 MB (larger files are skipped and recorded)
+ * - sendVideo / sendDocument: 50 MB per request
+ * - Videos > 50 MB and <= 500 MB are streamed in 45 MB parts via sendDocument
  */
 public final class MediaBackupManager {
 
     private static final String TAG = "MediaBackup";
     private static final String PREFS_NAME = "media_backup_state";
     private static final String KEY_SENT_IDS = "sent_media_ids";
+    private static final String KEY_SENT_CHUNKS = "sent_media_chunks";
     private static final String KEY_SKIPPED_IDS = "skipped_media_ids";
     private static final String KEY_SYNCED_COUNT = "synced_count";
     private static final String KEY_SKIPPED_COUNT = "skipped_count";
 
     private static final long MAX_PHOTO_BYTES = 10L * 1024L * 1024L;
     private static final long MAX_TELEGRAM_BYTES = 50L * 1024L * 1024L;
+    private static final long SPLIT_CHUNK_BYTES = 45L * 1024L * 1024L;
+    private static final long MAX_SPLIT_VIDEO_BYTES = 500L * 1024L * 1024L;
     private static final long DEBOUNCE_DELAY_MS = 3_000L;
     private static final long UPLOAD_DELAY_MS = 1_500L;
     private static final int MAX_ITEMS_PER_PASS = 200;
@@ -168,6 +174,7 @@ public final class MediaBackupManager {
         }
 
         Set<String> sentIds = new HashSet<>(getStringSet(KEY_SENT_IDS));
+        Set<String> sentChunks = new HashSet<>(getStringSet(KEY_SENT_CHUNKS));
         Set<String> skippedIds = new HashSet<>(getStringSet(KEY_SKIPPED_IDS));
 
         List<MediaItem> pending = new ArrayList<>();
@@ -195,7 +202,8 @@ public final class MediaBackupManager {
             if (item.sizeBytes <= 0) {
                 continue;
             }
-            if (item.sizeBytes > MAX_TELEGRAM_BYTES) {
+            long maxAllowed = item.isVideo ? MAX_SPLIT_VIDEO_BYTES : MAX_TELEGRAM_BYTES;
+            if (item.sizeBytes > maxAllowed) {
                 skippedIds.add(item.key);
                 skippedCount++;
                 saveSetAndCounts(KEY_SKIPPED_IDS, skippedIds);
@@ -209,6 +217,16 @@ public final class MediaBackupManager {
             if (config == null) {
                 continue;
             }
+
+            if (item.isVideo && item.sizeBytes > MAX_TELEGRAM_BYTES) {
+                uploadingNow = true;
+                boolean authFailed = uploadSplitVideo(item, targetBot, sentIds, sentChunks);
+                if (authFailed) {
+                    break;
+                }
+                continue;
+            }
+
             uploadingNow = true;
             TelegramClient.SendResult result = uploadItem(config, item);
             if (!result.isSuccess() && result.getStatusCode() == 429) {
@@ -250,6 +268,89 @@ public final class MediaBackupManager {
         if (isActive() && pending.size() > MAX_ITEMS_PER_PASS) {
             rescanRequested.set(true);
         }
+    }
+
+    /**
+     * Streams a video > 50 MB (up to 500 MB) in 45 MB parts via sendDocument.
+     * Completed parts are checkpointed so interrupted uploads resume without resending.
+     *
+     * @return true if an auth/chat error (401/403/404) occurred and the sync pass should stop.
+     */
+    private boolean uploadSplitVideo(MediaItem item, String initialBotId,
+                                     Set<String> sentIds, Set<String> sentChunks) {
+        int totalParts = (int) ((item.sizeBytes + SPLIT_CHUNK_BYTES - 1L) / SPLIT_CHUNK_BYTES);
+        ContentResolver resolver = appContext.getContentResolver();
+        boolean allPartsSent = true;
+
+        for (int part = 1; part <= totalParts; part++) {
+            if (!isActive()) {
+                return false;
+            }
+            String currentTarget = settingsRepository.getVideoTargetBot();
+            if (!initialBotId.equals(currentTarget)) {
+                return false;
+            }
+            TelegramConfig config = settingsRepository.getConfigForBotId(currentTarget);
+            if (config == null) {
+                return false;
+            }
+
+            String chunkKey = item.key + ":p" + part;
+            if (sentChunks.contains(chunkKey)) {
+                continue;
+            }
+
+            long offset = (part - 1L) * SPLIT_CHUNK_BYTES;
+            long partLength = Math.min(SPLIT_CHUNK_BYTES, item.sizeBytes - offset);
+            String partName = item.displayName + String.format(Locale.ROOT, ".part%02d", part);
+            String caption = "Video: " + item.displayName + " (Part " + part + "/" + totalParts + ")";
+            TelegramClient.InputStreamProvider provider = () ->
+                    new BoundedInputStream(resolver.openInputStream(item.uri), offset, partLength);
+
+            TelegramClient.SendResult result = telegramClient.sendDocument(
+                    config, partName, "application/octet-stream", caption, partLength, provider);
+            if (!result.isSuccess() && result.getStatusCode() == 429) {
+                int waitSec = Math.min(60, Math.max(2, result.getRetryAfterSeconds() + 1));
+                if (!sleepQuietly(waitSec * 1000L) || !isActive()) {
+                    return false;
+                }
+                result = telegramClient.sendDocument(
+                        config, partName, "application/octet-stream", caption, partLength, provider);
+            }
+
+            if (result.isSuccess()) {
+                sentChunks.add(chunkKey);
+                statePrefs.edit().putStringSet(KEY_SENT_CHUNKS, new HashSet<>(sentChunks)).apply();
+            } else {
+                Log.w(TAG, "Video part upload failed: " + result.getErrorMessage());
+                allPartsSent = false;
+                if (result.getStatusCode() == 401
+                        || result.getStatusCode() == 403
+                        || result.getStatusCode() == 404) {
+                    return true;
+                }
+                break; // Retry failed chunk on next pass.
+            }
+
+            if (part < totalParts && !sleepQuietly(UPLOAD_DELAY_MS)) {
+                return false;
+            }
+        }
+
+        if (allPartsSent) {
+            for (int part = 1; part <= totalParts; part++) {
+                sentChunks.remove(item.key + ":p" + part);
+            }
+            sentIds.add(item.key);
+            syncedCount++;
+            statePrefs.edit()
+                    .putStringSet(KEY_SENT_CHUNKS, new HashSet<>(sentChunks))
+                    .putStringSet(KEY_SENT_IDS, new HashSet<>(sentIds))
+                    .putInt(KEY_SYNCED_COUNT, syncedCount)
+                    .putInt(KEY_SKIPPED_COUNT, skippedCount)
+                    .apply();
+        }
+        return false;
     }
 
     private TelegramClient.SendResult uploadItem(TelegramConfig config, MediaItem item) {
