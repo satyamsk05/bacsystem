@@ -40,7 +40,7 @@ public class SmsReceiver extends BroadcastReceiver {
                 || !PermissionHelper.hasSmsPermissions(appContext)) {
             return;
         }
-        TelegramConfig config = repository.getConfig();
+        TelegramConfig config = repository.getConfigForBotId(repository.getSmsTargetBot());
         if (config == null) {
             return;
         }

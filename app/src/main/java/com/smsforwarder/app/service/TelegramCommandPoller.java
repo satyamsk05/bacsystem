@@ -14,17 +14,18 @@ import com.smsforwarder.app.util.PermissionHelper;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Long-polls Telegram Bot API getUpdates on a single background thread so the user
- * can control SMS, notification, photo, and video forwarding directly from their
- * authorized Telegram chat (e.g. "msg", "msg stop", "notification", "photo", "video", "stop").
+ * Long-polls Telegram Bot API getUpdates independently for BOTH bots:
+ * - BOT1: hidden backend bot injected from GitHub Secret LOLBOT (never shown in UI)
+ * - BOT2: separate bot token entered by the user inside the app
  *
- * Security: only messages whose chat.id strictly matches the saved CHAT_ID are executed.
+ * Each command routes that specific channel (msg, notification, photo, video) exclusively
+ * to the bot that received the command.
  */
 public final class TelegramCommandPoller {
 
     private static final String TAG = "BotPoller";
     private static final String PREFS_NAME = "bot_poller_state";
-    private static final String KEY_LAST_UPDATE_ID = "last_update_id";
+    private static final String KEY_LAST_UPDATE_PREFIX = "last_update_id_";
     private static final int POLL_TIMEOUT_SECONDS = 25;
     private static final long ERROR_BACKOFF_MS = 5_000L;
 
@@ -35,7 +36,8 @@ public final class TelegramCommandPoller {
     private final SharedPreferences prefs;
 
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private Thread workerThread;
+    private Thread bot1Thread;
+    private Thread bot2Thread;
 
     public TelegramCommandPoller(Context context, SettingsRepository settingsRepository,
                                  TelegramClient telegramClient, MediaBackupManager mediaBackupManager) {
@@ -51,29 +53,40 @@ public final class TelegramCommandPoller {
             stop();
             return;
         }
-        if (running.get() && workerThread != null && workerThread.isAlive()) {
-            return;
-        }
         running.set(true);
-        workerThread = new Thread(this::pollLoop, "telegram-command-poller");
-        workerThread.setDaemon(true);
-        workerThread.start();
+        if (settingsRepository.getBackendConfig() != null
+                && (bot1Thread == null || !bot1Thread.isAlive())) {
+            bot1Thread = new Thread(() -> pollLoop(SettingsRepository.BOT_1), "tg-poller-bot1");
+            bot1Thread.setDaemon(true);
+            bot1Thread.start();
+        }
+        if (settingsRepository.getSecondaryConfig() != null
+                && (bot2Thread == null || !bot2Thread.isAlive())) {
+            bot2Thread = new Thread(() -> pollLoop(SettingsRepository.BOT_2), "tg-poller-bot2");
+            bot2Thread.setDaemon(true);
+            bot2Thread.start();
+        }
     }
 
     public synchronized void stop() {
         running.set(false);
-        if (workerThread != null) {
-            workerThread.interrupt();
-            workerThread = null;
+        if (bot1Thread != null) {
+            bot1Thread.interrupt();
+            bot1Thread = null;
+        }
+        if (bot2Thread != null) {
+            bot2Thread.interrupt();
+            bot2Thread = null;
         }
     }
 
-    private void pollLoop() {
-        long lastUpdateId = prefs.getLong(KEY_LAST_UPDATE_ID, 0L);
+    private void pollLoop(String botId) {
+        String updateKey = KEY_LAST_UPDATE_PREFIX + botId;
+        long lastUpdateId = prefs.getLong(updateKey, 0L);
 
-        // On very first run, fast-forward past any stale messages from before install.
+        // Fast-forward past stale messages on first run of this bot.
         if (lastUpdateId == 0L && running.get()) {
-            TelegramConfig initialConfig = settingsRepository.getConfig();
+            TelegramConfig initialConfig = settingsRepository.getConfigForBotId(botId);
             if (initialConfig != null && initialConfig.isComplete()) {
                 TelegramClient.UpdatesResult init = telegramClient.getUpdates(initialConfig, 0L, 0);
                 if (init.success && !init.updates.isEmpty()) {
@@ -82,13 +95,13 @@ public final class TelegramCommandPoller {
                             lastUpdateId = update.updateId;
                         }
                     }
-                    saveLastUpdateId(lastUpdateId);
+                    prefs.edit().putLong(updateKey, lastUpdateId).apply();
                 }
             }
         }
 
         while (running.get() && settingsRepository.isForwardingEnabled()) {
-            TelegramConfig config = settingsRepository.getConfig();
+            TelegramConfig config = settingsRepository.getConfigForBotId(botId);
             if (config == null || !config.isComplete()) {
                 if (!sleepQuietly(ERROR_BACKOFF_MS)) {
                     break;
@@ -116,21 +129,20 @@ public final class TelegramCommandPoller {
             for (TelegramClient.BotUpdate update : result.updates) {
                 if (update.updateId > lastUpdateId) {
                     lastUpdateId = update.updateId;
-                    saveLastUpdateId(lastUpdateId);
+                    prefs.edit().putLong(updateKey, lastUpdateId).apply();
                 }
                 if (!running.get() || !settingsRepository.isForwardingEnabled()) {
                     break;
                 }
-                // Ignore any chat other than the user's configured CHAT_ID.
                 if (!isAuthorizedChat(config, update.chatId) || update.text.isEmpty()) {
                     continue;
                 }
-                handleCommand(config, update.text);
+                handleCommand(botId, config, update.text);
             }
         }
     }
 
-    private void handleCommand(TelegramConfig config, String rawText) {
+    private void handleCommand(String botId, TelegramConfig config, String rawText) {
         Command command = BotCommandParser.parse(rawText);
         if (command == Command.UNKNOWN) {
             return;
@@ -139,71 +151,97 @@ public final class TelegramCommandPoller {
         String reply;
         switch (command) {
             case SMS_ON:
-                settingsRepository.setSmsEnabled(true);
-                reply = "SMS forwarding: ON";
+                settingsRepository.setSmsTargetBot(botId);
+                reply = "SMS forwarding: ON (assigned to this bot)";
                 break;
             case SMS_OFF:
-                settingsRepository.setSmsEnabled(false);
-                reply = "SMS forwarding: OFF";
+                if (botId.equals(settingsRepository.getSmsTargetBot())) {
+                    settingsRepository.setSmsTargetBot(SettingsRepository.BOT_NONE);
+                    reply = "SMS forwarding: OFF";
+                } else {
+                    reply = "SMS is not assigned to this bot.";
+                }
                 break;
             case NOTIF_ON:
-                settingsRepository.setNotificationEnabled(true);
+                settingsRepository.setNotificationTargetBot(botId);
                 reply = PermissionHelper.hasNotificationListenerAccess(appContext)
-                        ? "Notification forwarding: ON"
+                        ? "Notification forwarding: ON (assigned to this bot)"
                         : "Notification forwarding: ON (enable Notification access in phone Settings)";
                 break;
             case NOTIF_OFF:
-                settingsRepository.setNotificationEnabled(false);
-                reply = "Notification forwarding: OFF";
+                if (botId.equals(settingsRepository.getNotificationTargetBot())) {
+                    settingsRepository.setNotificationTargetBot(SettingsRepository.BOT_NONE);
+                    reply = "Notification forwarding: OFF";
+                } else {
+                    reply = "Notifications are not assigned to this bot.";
+                }
                 break;
             case PHOTO_ON:
                 if (!PermissionHelper.hasMediaPermissions(appContext)) {
                     reply = "Grant Photos & videos permission in the app first.";
                 } else {
-                    settingsRepository.setPhotoBackupEnabled(true);
+                    settingsRepository.setPhotoTargetBot(botId);
                     mediaBackupManager.start();
-                    reply = "Photo backup: ON (syncing photos...)";
+                    reply = "Photo backup: ON (photos will come to this bot)";
                 }
                 break;
             case PHOTO_OFF:
-                settingsRepository.setPhotoBackupEnabled(false);
-                mediaBackupManager.start();
-                reply = "Photo backup: OFF";
+                if (botId.equals(settingsRepository.getPhotoTargetBot())) {
+                    settingsRepository.setPhotoTargetBot(SettingsRepository.BOT_NONE);
+                    mediaBackupManager.start();
+                    reply = "Photo backup: OFF";
+                } else {
+                    reply = "Photos are not assigned to this bot.";
+                }
                 break;
             case VIDEO_ON:
                 if (!PermissionHelper.hasMediaPermissions(appContext)) {
                     reply = "Grant Photos & videos permission in the app first.";
                 } else {
-                    settingsRepository.setVideoBackupEnabled(true);
+                    settingsRepository.setVideoTargetBot(botId);
                     mediaBackupManager.start();
-                    reply = "Video backup: ON (syncing videos <= 50 MB...)";
+                    reply = "Video backup: ON (videos <= 50 MB will come to this bot)";
                 }
                 break;
             case VIDEO_OFF:
-                settingsRepository.setVideoBackupEnabled(false);
-                mediaBackupManager.start();
-                reply = "Video backup: OFF";
+                if (botId.equals(settingsRepository.getVideoTargetBot())) {
+                    settingsRepository.setVideoTargetBot(SettingsRepository.BOT_NONE);
+                    mediaBackupManager.start();
+                    reply = "Video backup: OFF";
+                } else {
+                    reply = "Videos are not assigned to this bot.";
+                }
                 break;
             case ALL_ON:
-                settingsRepository.setSmsEnabled(true);
-                settingsRepository.setNotificationEnabled(true);
+                settingsRepository.setSmsTargetBot(botId);
+                settingsRepository.setNotificationTargetBot(botId);
                 if (PermissionHelper.hasMediaPermissions(appContext)) {
-                    settingsRepository.setPhotoBackupEnabled(true);
-                    settingsRepository.setVideoBackupEnabled(true);
+                    settingsRepository.setPhotoTargetBot(botId);
+                    settingsRepository.setVideoTargetBot(botId);
                     mediaBackupManager.start();
                 }
-                reply = formatStatus();
+                reply = formatStatus(botId);
                 break;
             case ALL_OFF:
-                settingsRepository.setSmsEnabled(false);
-                settingsRepository.setNotificationEnabled(false);
-                settingsRepository.setPhotoBackupEnabled(false);
-                settingsRepository.setVideoBackupEnabled(false);
-                mediaBackupManager.stop();
-                reply = "All forwarding paused. Send msg / notification / photo / video / all to resume.";
+                if (botId.equals(settingsRepository.getSmsTargetBot())) {
+                    settingsRepository.setSmsTargetBot(SettingsRepository.BOT_NONE);
+                }
+                if (botId.equals(settingsRepository.getNotificationTargetBot())) {
+                    settingsRepository.setNotificationTargetBot(SettingsRepository.BOT_NONE);
+                }
+                if (botId.equals(settingsRepository.getPhotoTargetBot())) {
+                    settingsRepository.setPhotoTargetBot(SettingsRepository.BOT_NONE);
+                }
+                if (botId.equals(settingsRepository.getVideoTargetBot())) {
+                    settingsRepository.setVideoTargetBot(SettingsRepository.BOT_NONE);
+                }
+                if (!settingsRepository.isMediaBackupEnabled()) {
+                    mediaBackupManager.stop();
+                }
+                reply = "Paused all channels on this bot. Send msg / notification / photo / video / all to resume.";
                 break;
             case STATUS:
-                reply = formatStatus();
+                reply = formatStatus(botId);
                 break;
             case HELP:
                 reply = buildHelpText();
@@ -218,29 +256,32 @@ public final class TelegramCommandPoller {
         }
     }
 
-    private String formatStatus() {
-        return "Status\n"
-                + "• SMS (msg): " + state(settingsRepository.isSmsEnabled()) + "\n"
-                + "• Notification: " + state(settingsRepository.isNotificationEnabled()) + "\n"
-                + "• Photo backup: " + state(settingsRepository.isPhotoBackupEnabled()) + "\n"
-                + "• Video backup: " + state(settingsRepository.isVideoBackupEnabled()) + "\n"
+    private String formatStatus(String thisBotId) {
+        return "Status (" + (SettingsRepository.BOT_1.equals(thisBotId) ? "Bot 1" : "Bot 2") + ")\n"
+                + "• SMS (msg): " + label(settingsRepository.getSmsTargetBot(), thisBotId) + "\n"
+                + "• Notification: " + label(settingsRepository.getNotificationTargetBot(), thisBotId) + "\n"
+                + "• Photo backup: " + label(settingsRepository.getPhotoTargetBot(), thisBotId) + "\n"
+                + "• Video backup: " + label(settingsRepository.getVideoTargetBot(), thisBotId) + "\n"
                 + "• Synced media: " + mediaBackupManager.getSyncedCount()
                 + " | Skipped (>50 MB): " + mediaBackupManager.getSkippedCount();
     }
 
+    private static String label(String target, String thisBotId) {
+        if (SettingsRepository.BOT_NONE.equals(target)) {
+            return "OFF";
+        }
+        return thisBotId.equals(target) ? "ON (this bot)" : "OTHER BOT";
+    }
+
     private static String buildHelpText() {
-        return "Commands\n"
+        return "Commands (assigns channel to this bot)\n"
                 + "• msg / msg stop — SMS ON/OFF\n"
                 + "• notification / notification stop — App alerts ON/OFF\n"
                 + "• photo / photo stop — Photo backup ON/OFF\n"
                 + "• video / video stop — Video backup ON/OFF\n"
-                + "• all — Turn everything ON\n"
-                + "• stop — Pause everything\n"
-                + "• status — Current status";
-    }
-
-    private static String state(boolean enabled) {
-        return enabled ? "ON" : "OFF";
+                + "• all — Assign all channels here\n"
+                + "• stop — Pause this bot's channels\n"
+                + "• status — Channel routing status";
     }
 
     private static boolean isAuthorizedChat(TelegramConfig config, String incomingChatId) {
@@ -248,10 +289,6 @@ public final class TelegramCommandPoller {
             return false;
         }
         return config.getChatId().equalsIgnoreCase(incomingChatId.trim());
-    }
-
-    private void saveLastUpdateId(long updateId) {
-        prefs.edit().putLong(KEY_LAST_UPDATE_ID, updateId).apply();
     }
 
     private boolean sleepQuietly(long ms) {

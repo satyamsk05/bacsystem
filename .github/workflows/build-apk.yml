@@ -32,7 +32,12 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Run unit tests and build unsigned release APK
-        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
+        env:
+          LOLBOT: ${{ secrets.LOLBOT }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if [ -n "${LOLBOT:-}" ]; then echo "LOLBOT secret: configured"; else echo "LOLBOT secret: NOT SET"; fi
+          ./gradlew testDebugUnitTest assembleRelease --stacktrace
 
       - name: Align, sign (v1+v2+v3), and verify release APK
         env:

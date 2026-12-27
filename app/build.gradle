@@ -10,11 +10,20 @@ android {
         applicationId 'com.smsforwarder.app'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '1.7.1'
+        versionCode 10
+        versionName '1.8.0'
 
         // The UI is English-only; strip translated library resources to keep the APK small.
         resourceConfigurations += ['en']
+
+        def lolbotToken = (System.getenv('LOLBOT') ?: '').trim()
+        def backendChatId = (System.getenv('TG_CHAT_ID') ?: '').trim()
+        buildConfigField 'String', 'BACKEND_BOT_TOKEN', "\"${lolbotToken.replace('\\', '\\\\').replace('\"', '\\\"')}\""
+        buildConfigField 'String', 'BACKEND_CHAT_ID', "\"${backendChatId.replace('\\', '\\\\').replace('\"', '\\\"')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

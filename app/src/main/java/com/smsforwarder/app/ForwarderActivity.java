@@ -62,7 +62,6 @@ public class ForwarderActivity extends AppCompatActivity {
     private TextView textMediaProgress;
     private TextView textUnsaved;
 
-    private String savedToken = "";
     private String backendChatId = DefaultCredentials.CHAT_ID;
     private boolean isTesting = false;
     private boolean guidedSetupActive = false;
@@ -159,12 +158,9 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private void loadSavedSettings() {
-        TelegramConfig config = repository.getConfig();
-        savedToken = config != null ? config.getBotToken() : DefaultCredentials.BOT_TOKEN;
-        backendChatId = (config != null && !config.getChatId().isEmpty())
-                ? config.getChatId()
-                : DefaultCredentials.CHAT_ID;
-        editToken.setText(savedToken);
+        backendChatId = repository.getSharedChatId();
+        // Never pre-fill or reveal any saved or backend bot token in the UI.
+        editToken.setText("");
     }
 
     private void wireListeners() {
@@ -387,7 +383,7 @@ public class ForwarderActivity extends AppCompatActivity {
     private void updateActionButtons() {
         btnSave.setEnabled(isDirty());
         btnSendTest.setText(isTesting ? R.string.action_sending : R.string.action_send_test);
-        btnSendTest.setEnabled(!isTesting && !readToken().isEmpty());
+        btnSendTest.setEnabled(!isTesting && (!readToken().isEmpty() || repository.getConfig() != null));
     }
 
     private void requestRuntimePermissions() {
@@ -464,16 +460,14 @@ public class ForwarderActivity extends AppCompatActivity {
         }
 
         try {
-            repository.saveConfig(new TelegramConfig(token, backendChatId));
+            repository.saveSecondaryConfig(new TelegramConfig(token, backendChatId));
         } catch (RuntimeException e) {
             showMessage(getString(R.string.message_settings_save_failed));
             return;
         }
 
-        savedToken = token;
-        if (!token.equals(rawText(editToken))) {
-            editToken.setText(token);
-        }
+        // Clear the input field immediately so the token never remains visible on screen.
+        editToken.setText("");
         updateUnsavedState();
         updateActionButtons();
         refreshSystemState();
@@ -485,13 +479,24 @@ public class ForwarderActivity extends AppCompatActivity {
             return;
         }
         String token = readToken();
-        int errorRes = TelegramConfig.validate(token, backendChatId);
-        if (errorRes != 0) {
-            showMessage(getString(errorRes));
-            return;
+        final TelegramConfig config;
+        if (!token.isEmpty()) {
+            int errorRes = TelegramConfig.validate(token, backendChatId);
+            if (errorRes != 0) {
+                showMessage(getString(errorRes));
+                return;
+            }
+            config = new TelegramConfig(token, backendChatId);
+        } else {
+            config = repository.getSecondaryConfig() != null
+                    ? repository.getSecondaryConfig()
+                    : repository.getBackendConfig();
+            if (config == null) {
+                showMessage(getString(R.string.message_config_required));
+                return;
+            }
         }
 
-        final TelegramConfig config = new TelegramConfig(token, backendChatId);
         final TelegramClient client = app.getTelegramClient();
 
         isTesting = true;
@@ -521,7 +526,7 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private boolean isDirty() {
-        return !readToken().equals(savedToken);
+        return !readToken().isEmpty();
     }
 
     private String readToken() {

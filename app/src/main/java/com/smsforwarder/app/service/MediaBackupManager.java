@@ -166,19 +166,15 @@ public final class MediaBackupManager {
         if (!isActive()) {
             return;
         }
-        TelegramConfig config = settingsRepository.getConfig();
-        if (config == null || !config.isComplete()) {
-            return;
-        }
 
         Set<String> sentIds = new HashSet<>(getStringSet(KEY_SENT_IDS));
         Set<String> skippedIds = new HashSet<>(getStringSet(KEY_SKIPPED_IDS));
 
         List<MediaItem> pending = new ArrayList<>();
-        if (settingsRepository.isPhotoBackupEnabled()) {
+        if (settingsRepository.getConfigForBotId(settingsRepository.getPhotoTargetBot()) != null) {
             collectMedia(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, sentIds, skippedIds, pending);
         }
-        if (settingsRepository.isVideoBackupEnabled()) {
+        if (settingsRepository.getConfigForBotId(settingsRepository.getVideoTargetBot()) != null) {
             collectMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, sentIds, skippedIds, pending);
         }
 
@@ -206,10 +202,11 @@ public final class MediaBackupManager {
                 continue;
             }
 
-            if (item.isVideo && !settingsRepository.isVideoBackupEnabled()) {
-                continue;
-            }
-            if (!item.isVideo && !settingsRepository.isPhotoBackupEnabled()) {
+            String targetBot = item.isVideo
+                    ? settingsRepository.getVideoTargetBot()
+                    : settingsRepository.getPhotoTargetBot();
+            TelegramConfig config = settingsRepository.getConfigForBotId(targetBot);
+            if (config == null) {
                 continue;
             }
             uploadingNow = true;
