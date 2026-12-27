@@ -1,30 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#24000000">
+    android:color="#1F000000">
     <item>
-        <layer-list>
-            <!-- Soft bottom shadow for depth -->
-            <item android:top="1dp">
-                <shape android:shape="oval">
-                    <solid android:color="#18000000" />
-                </shape>
-            </item>
-            <!-- Soft radial gray key surface -->
-            <item android:bottom="1dp">
-                <shape android:shape="oval">
-                    <gradient
-                        android:centerX="0.5"
-                        android:centerY="0.46"
-                        android:endColor="#C6C6CC"
-                        android:gradientRadius="62%"
-                        android:centerColor="#DFDFE4"
-                        android:startColor="#F1F1F4"
-                        android:type="radial" />
-                    <stroke
-                        android:width="0.9dp"
-                        android:color="#F5F5F8" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="oval">
+            <solid android:color="#D8D8D8" />
+        </shape>
     </item>
 </ripple>

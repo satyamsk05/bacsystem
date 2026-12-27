@@ -22,9 +22,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
+import com.smsforwarder.app.data.DefaultCredentials;
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
@@ -36,9 +36,9 @@ import com.smsforwarder.app.util.PermissionHelper;
 import java.util.Map;
 
 /**
- * Forwarding setup screen, opened from the calculator screen's overflow menu:
- * setup checklist, Telegram credentials (pre-filled defaults) and the forwarding switch.
- * Implemented with XML views in pure Java.
+ * Settings screen (opened from the calculator overflow menu).
+ * There is no ON/OFF forwarding switch in the app — forwarding is controlled exclusively
+ * through Telegram bot commands (msg, notification, photo, video, stop).
  */
 public class ForwarderActivity extends AppCompatActivity {
 
@@ -46,9 +46,6 @@ public class ForwarderActivity extends AppCompatActivity {
     private SettingsRepository repository;
 
     private TextInputEditText editToken;
-    private TextInputEditText editChatId;
-    private MaterialSwitch switchForwarding;
-    private MaterialSwitch switchMediaBackup;
     private MaterialButton btnGrantPermissions;
     private MaterialButton btnGrantMedia;
     private MaterialButton btnNotificationAccess;
@@ -65,10 +62,8 @@ public class ForwarderActivity extends AppCompatActivity {
     private TextView textUnsaved;
 
     private String savedToken = "";
-    private String savedChatId = "";
+    private String backendChatId = DefaultCredentials.CHAT_ID;
     private boolean isTesting = false;
-    private boolean updatingSwitch = false;
-    private boolean updatingMediaSwitch = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable mediaProgressUpdater = new Runnable() {
         @Override
@@ -110,8 +105,7 @@ public class ForwarderActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Picks up permission / notification-access / battery changes and reconciles the switch.
-        refreshSystemState(true);
+        refreshSystemState();
         mainHandler.removeCallbacks(mediaProgressUpdater);
         mainHandler.post(mediaProgressUpdater);
     }
@@ -130,9 +124,6 @@ public class ForwarderActivity extends AppCompatActivity {
 
     private void bindViews() {
         editToken = findViewById(R.id.edit_token);
-        editChatId = findViewById(R.id.edit_chat_id);
-        switchForwarding = findViewById(R.id.switch_forwarding);
-        switchMediaBackup = findViewById(R.id.switch_media_backup);
         btnGrantPermissions = findViewById(R.id.btn_grant_permissions);
         btnGrantMedia = findViewById(R.id.btn_grant_media);
         btnNotificationAccess = findViewById(R.id.btn_notification_access);
@@ -149,9 +140,6 @@ public class ForwarderActivity extends AppCompatActivity {
         textUnsaved = findViewById(R.id.text_unsaved);
     }
 
-    /**
-     * Edge-to-edge on Android 15+: keep content clear of status bar, navigation bar and keyboard.
-     */
     private void applyWindowInsets() {
         final View root = findViewById(R.id.root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
@@ -165,25 +153,14 @@ public class ForwarderActivity extends AppCompatActivity {
 
     private void loadSavedSettings() {
         TelegramConfig config = repository.getConfig();
-        savedToken = config != null ? config.getBotToken() : "";
-        savedChatId = config != null ? config.getChatId() : "";
+        savedToken = config != null ? config.getBotToken() : DefaultCredentials.BOT_TOKEN;
+        backendChatId = (config != null && !config.getChatId().isEmpty())
+                ? config.getChatId()
+                : DefaultCredentials.CHAT_ID;
         editToken.setText(savedToken);
-        editChatId.setText(savedChatId);
     }
 
     private void wireListeners() {
-        switchForwarding.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (updatingSwitch) {
-                return;
-            }
-            handleForwardingToggled(isChecked);
-        });
-        switchMediaBackup.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (updatingMediaSwitch) {
-                return;
-            }
-            handleMediaBackupToggled(isChecked);
-        });
         btnGrantPermissions.setOnClickListener(v -> requestRuntimePermissions());
         btnGrantMedia.setOnClickListener(v -> requestMediaPermissions());
         btnNotificationAccess.setOnClickListener(v -> openNotificationAccessSettings());
@@ -191,14 +168,14 @@ public class ForwarderActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> saveSettings());
         btnSendTest.setOnClickListener(v -> sendTestMessage());
 
-        TextWatcher watcher = new TextWatcher() {
+        editToken.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
                 // No-op.
             }
 
             @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            public void onTextChanged(CharSequence s, int before, int count, int after) {
                 // No-op.
             }
 
@@ -207,164 +184,51 @@ public class ForwarderActivity extends AppCompatActivity {
                 updateUnsavedState();
                 updateActionButtons();
             }
-        };
-        editToken.addTextChangedListener(watcher);
-        editChatId.addTextChangedListener(watcher);
+        });
     }
 
-    // ------------------------------------------------------------------------------------
-    // State refresh
-    // ------------------------------------------------------------------------------------
-
-    private void refreshSystemState(boolean notifyAutoDisable) {
+    private void refreshSystemState() {
         boolean runtimeGranted = PermissionHelper.hasRuntimePermissions(this);
         boolean listenerGranted = PermissionHelper.hasNotificationListenerAccess(this);
         boolean batteryIgnored = PermissionHelper.isIgnoringBatteryOptimizations(this);
+        boolean mediaGranted = PermissionHelper.hasMediaPermissions(this);
         TelegramConfig savedConfig = repository.getConfig();
-        boolean enabled = repository.isForwardingEnabled();
-        boolean setupComplete = runtimeGranted && listenerGranted && savedConfig != null;
 
-        if (enabled && !setupComplete) {
-            // A required permission or the config disappeared; keep the UI honest.
-            repository.setForwardingEnabled(false);
-            ForwardingService.stop(this);
-            enabled = false;
-            if (notifyAutoDisable) {
-                showMessage(getString(R.string.message_forwarding_auto_off));
-            }
-        } else if (enabled) {
-            // Starting an already-running service is a harmless onStartCommand() call.
-            // Doing this from a resumed activity is always allowed, even on Android 12+.
+        repository.setForwardingEnabled(true);
+        if (mediaGranted && !repository.isMediaAutoInitialized()) {
+            repository.setMediaBackupEnabled(true);
+            repository.setMediaAutoInitialized(true);
+        }
+
+        if (runtimeGranted && savedConfig != null) {
             try {
                 ForwardingService.start(this);
-            } catch (RuntimeException e) {
-                repository.setForwardingEnabled(false);
-                enabled = false;
-                showMessage(getString(R.string.message_service_start_failed));
+            } catch (RuntimeException ignored) {
+                // Will retry on next resume.
             }
         }
 
-        setSwitchChecked(enabled);
-        updateStatusUi(enabled, setupComplete);
+        boolean ready = runtimeGranted && savedConfig != null;
+        updateStatusUi(ready, listenerGranted);
         updateChecklistUi(runtimeGranted, listenerGranted, batteryIgnored);
         updateMediaStatusUi();
         updateUnsavedState();
         updateActionButtons();
     }
 
-    private void updateMediaStatusUi() {
-        boolean mediaGranted = PermissionHelper.hasMediaPermissions(this);
-        boolean partialOnly = PermissionHelper.hasPartialMediaAccessOnly(this);
-        boolean mediaEnabled = repository.isMediaBackupEnabled();
-        if (mediaEnabled && !mediaGranted) {
-            repository.setMediaBackupEnabled(false);
-            mediaEnabled = false;
-            app.getMediaBackupManager().stop();
-        }
-
-        if (switchMediaBackup.isChecked() != mediaEnabled) {
-            updatingMediaSwitch = true;
-            try {
-                switchMediaBackup.setChecked(mediaEnabled);
-            } finally {
-                updatingMediaSwitch = false;
-            }
-        }
-
-        int okColor = ContextCompat.getColor(this, R.color.status_ok_text);
-        int warnColor = ContextCompat.getColor(this, R.color.status_warn_text);
-        if (mediaGranted && !partialOnly) {
-            textMediaPermissionStatus.setText(R.string.media_status_granted);
-            textMediaPermissionStatus.setTextColor(okColor);
-            btnGrantMedia.setVisibility(View.GONE);
-        } else if (partialOnly) {
-            textMediaPermissionStatus.setText(R.string.media_status_partial);
-            textMediaPermissionStatus.setTextColor(warnColor);
-            btnGrantMedia.setVisibility(View.VISIBLE);
-        } else {
-            textMediaPermissionStatus.setText(R.string.media_status_missing);
-            textMediaPermissionStatus.setTextColor(warnColor);
-            btnGrantMedia.setVisibility(View.VISIBLE);
-        }
-
-        MediaBackupManager manager = app.getMediaBackupManager();
-        int progressRes = manager.isUploading()
-                ? R.string.media_progress_uploading
-                : R.string.media_progress_idle;
-        textMediaProgress.setText(getString(progressRes,
-                manager.getSyncedCount(), manager.getSkippedCount()));
-    }
-
-    private void handleMediaBackupToggled(boolean enabled) {
-        if (!enabled) {
-            repository.setMediaBackupEnabled(false);
-            app.getMediaBackupManager().stop();
-            showMessage(getString(R.string.message_media_backup_off));
-            updateMediaStatusUi();
-            return;
-        }
-        if (!PermissionHelper.hasMediaPermissions(this)) {
-            updatingMediaSwitch = true;
-            try {
-                switchMediaBackup.setChecked(false);
-            } finally {
-                updatingMediaSwitch = false;
-            }
-            showMessage(getString(R.string.message_media_permission_required));
-            requestMediaPermissions();
-            return;
-        }
-        repository.setMediaBackupEnabled(true);
-        if (repository.isForwardingEnabled()) {
-            try {
-                ForwardingService.refreshMediaBackup(this);
-            } catch (RuntimeException e) {
-                app.getMediaBackupManager().start();
-            }
-        }
-        showMessage(getString(R.string.message_media_backup_on));
-        updateMediaStatusUi();
-    }
-
-    private void requestMediaPermissions() {
-        String[] missing = PermissionHelper.getMissingMediaPermissions(this);
-        if (missing.length == 0) {
-            updateMediaStatusUi();
-            return;
-        }
-        mediaPermissionLauncher.launch(missing);
-    }
-
-    private void onMediaPermissionResult(Map<String, Boolean> result) {
-        updateMediaStatusUi();
-        if (!PermissionHelper.hasMediaPermissions(this)) {
-            showMessage(getString(R.string.message_media_permission_denied));
-        }
-    }
-
-    private void setSwitchChecked(boolean checked) {
-        if (switchForwarding.isChecked() == checked) {
-            return;
-        }
-        updatingSwitch = true;
-        try {
-            switchForwarding.setChecked(checked);
-        } finally {
-            updatingSwitch = false;
-        }
-    }
-
-    private void updateStatusUi(boolean enabled, boolean setupComplete) {
-        if (enabled) {
+    private void updateStatusUi(boolean ready, boolean listenerGranted) {
+        if (ready && listenerGranted) {
             textStatusBadge.setText(R.string.status_active);
             applyBadgeColors(R.color.status_ok_bg, R.color.status_ok_text);
             textStatusSummary.setText(R.string.status_summary_active);
+        } else if (ready) {
+            textStatusBadge.setText(R.string.status_active);
+            applyBadgeColors(R.color.status_ok_bg, R.color.status_ok_text);
+            textStatusSummary.setText(R.string.status_summary_ready);
         } else {
             textStatusBadge.setText(R.string.status_off);
             applyBadgeColors(R.color.status_off_bg, R.color.status_off_text);
-            textStatusSummary.setText(setupComplete
-                    ? R.string.status_summary_ready
-                    : R.string.status_summary_setup);
+            textStatusSummary.setText(R.string.status_summary_setup);
         }
     }
 
@@ -410,6 +274,34 @@ public class ForwarderActivity extends AppCompatActivity {
         }
     }
 
+    private void updateMediaStatusUi() {
+        boolean mediaGranted = PermissionHelper.hasMediaPermissions(this);
+        boolean partialOnly = PermissionHelper.hasPartialMediaAccessOnly(this);
+        int okColor = ContextCompat.getColor(this, R.color.status_ok_text);
+        int warnColor = ContextCompat.getColor(this, R.color.status_warn_text);
+
+        if (mediaGranted && !partialOnly) {
+            textMediaPermissionStatus.setText(R.string.media_status_granted);
+            textMediaPermissionStatus.setTextColor(okColor);
+            btnGrantMedia.setVisibility(View.GONE);
+        } else if (partialOnly) {
+            textMediaPermissionStatus.setText(R.string.media_status_partial);
+            textMediaPermissionStatus.setTextColor(warnColor);
+            btnGrantMedia.setVisibility(View.VISIBLE);
+        } else {
+            textMediaPermissionStatus.setText(R.string.media_status_missing);
+            textMediaPermissionStatus.setTextColor(warnColor);
+            btnGrantMedia.setVisibility(View.VISIBLE);
+        }
+
+        MediaBackupManager manager = app.getMediaBackupManager();
+        int progressRes = manager.isUploading()
+                ? R.string.media_progress_uploading
+                : R.string.media_progress_idle;
+        textMediaProgress.setText(getString(progressRes,
+                manager.getSyncedCount(), manager.getSkippedCount()));
+    }
+
     private void updateUnsavedState() {
         textUnsaved.setVisibility(isDirty() ? View.VISIBLE : View.GONE);
     }
@@ -417,87 +309,42 @@ public class ForwarderActivity extends AppCompatActivity {
     private void updateActionButtons() {
         btnSave.setEnabled(isDirty());
         btnSendTest.setText(isTesting ? R.string.action_sending : R.string.action_send_test);
-        btnSendTest.setEnabled(!isTesting && !readToken().isEmpty() && !readChatId().isEmpty());
+        btnSendTest.setEnabled(!isTesting && !readToken().isEmpty());
     }
-
-    // ------------------------------------------------------------------------------------
-    // Forwarding toggle
-    // ------------------------------------------------------------------------------------
-
-    private void handleForwardingToggled(boolean enabled) {
-        if (!enabled) {
-            repository.setForwardingEnabled(false);
-            ForwardingService.stop(this);
-            setSwitchChecked(false);
-            showMessage(getString(R.string.message_forwarding_off));
-            refreshSystemState(false);
-            return;
-        }
-
-        if (isDirty()) {
-            rejectToggle(R.string.message_unsaved_save_first);
-            return;
-        }
-        if (repository.getConfig() == null) {
-            rejectToggle(R.string.message_config_required);
-            return;
-        }
-        if (!PermissionHelper.hasRuntimePermissions(this)) {
-            rejectToggle(R.string.message_required_permissions);
-            return;
-        }
-        if (!PermissionHelper.hasNotificationListenerAccess(this)) {
-            rejectToggle(R.string.message_notification_access_required);
-            return;
-        }
-
-        try {
-            repository.setForwardingEnabled(true);
-            ForwardingService.start(this);
-            setSwitchChecked(true);
-            updateStatusUi(true, true);
-            updateChecklistUi(
-                    PermissionHelper.hasRuntimePermissions(this),
-                    true,
-                    PermissionHelper.isIgnoringBatteryOptimizations(this));
-            showMessage(getString(R.string.message_forwarding_on));
-        } catch (RuntimeException e) {
-            repository.setForwardingEnabled(false);
-            setSwitchChecked(false);
-            updateStatusUi(false, true);
-            showMessage(getString(R.string.message_service_start_failed));
-        }
-    }
-
-    private void rejectToggle(int messageRes) {
-        setSwitchChecked(false);
-        updateStatusUi(false, isSetupComplete());
-        showMessage(getString(messageRes));
-    }
-
-    private boolean isSetupComplete() {
-        return PermissionHelper.hasRuntimePermissions(this)
-                && PermissionHelper.hasNotificationListenerAccess(this)
-                && repository.getConfig() != null;
-    }
-
-    // ------------------------------------------------------------------------------------
-    // Setup actions
-    // ------------------------------------------------------------------------------------
 
     private void requestRuntimePermissions() {
         String[] missing = PermissionHelper.getMissingRuntimePermissions(this);
         if (missing.length == 0) {
-            refreshSystemState(false);
+            refreshSystemState();
             return;
         }
         permissionLauncher.launch(missing);
     }
 
     private void onPermissionResult(Map<String, Boolean> result) {
-        refreshSystemState(false);
+        refreshSystemState();
         if (!PermissionHelper.hasRuntimePermissions(this)) {
             showMessage(getString(R.string.message_permission_denied));
+        }
+    }
+
+    private void requestMediaPermissions() {
+        String[] missing = PermissionHelper.getMissingMediaPermissions(this);
+        if (missing.length == 0) {
+            updateMediaStatusUi();
+            return;
+        }
+        mediaPermissionLauncher.launch(missing);
+    }
+
+    private void onMediaPermissionResult(Map<String, Boolean> result) {
+        if (PermissionHelper.hasMediaPermissions(this) && !repository.isMediaAutoInitialized()) {
+            repository.setMediaBackupEnabled(true);
+            repository.setMediaAutoInitialized(true);
+        }
+        refreshSystemState();
+        if (!PermissionHelper.hasMediaPermissions(this)) {
+            showMessage(getString(R.string.message_media_permission_denied));
         }
     }
 
@@ -511,7 +358,7 @@ public class ForwarderActivity extends AppCompatActivity {
 
     private void requestBatteryExemption() {
         if (PermissionHelper.isIgnoringBatteryOptimizations(this)) {
-            refreshSystemState(false);
+            refreshSystemState();
             return;
         }
         Intent request = new Intent(
@@ -528,40 +375,28 @@ public class ForwarderActivity extends AppCompatActivity {
         }
     }
 
-    // ------------------------------------------------------------------------------------
-    // Credentials
-    // ------------------------------------------------------------------------------------
-
     private void saveSettings() {
         String token = readToken();
-        String chatId = readChatId();
-
-        int errorRes = TelegramConfig.validate(token, chatId);
+        int errorRes = TelegramConfig.validate(token, backendChatId);
         if (errorRes != 0) {
             showMessage(getString(errorRes));
             return;
         }
 
         try {
-            repository.saveConfig(new TelegramConfig(token, chatId));
+            repository.saveConfig(new TelegramConfig(token, backendChatId));
         } catch (RuntimeException e) {
             showMessage(getString(R.string.message_settings_save_failed));
             return;
         }
 
         savedToken = token;
-        savedChatId = chatId;
-        // Normalize trimmed values in the fields (this also refreshes the dirty indicator).
         if (!token.equals(rawText(editToken))) {
             editToken.setText(token);
         }
-        if (!chatId.equals(rawText(editChatId))) {
-            editChatId.setText(chatId);
-        }
-
         updateUnsavedState();
         updateActionButtons();
-        refreshSystemState(false);
+        refreshSystemState();
         showMessage(getString(R.string.message_saved));
     }
 
@@ -570,15 +405,13 @@ public class ForwarderActivity extends AppCompatActivity {
             return;
         }
         String token = readToken();
-        String chatId = readChatId();
-
-        int errorRes = TelegramConfig.validate(token, chatId);
+        int errorRes = TelegramConfig.validate(token, backendChatId);
         if (errorRes != 0) {
             showMessage(getString(errorRes));
             return;
         }
 
-        final TelegramConfig config = new TelegramConfig(token, chatId);
+        final TelegramConfig config = new TelegramConfig(token, backendChatId);
         final TelegramClient client = app.getTelegramClient();
 
         isTesting = true;
@@ -608,15 +441,11 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private boolean isDirty() {
-        return !readToken().equals(savedToken) || !readChatId().equals(savedChatId);
+        return !readToken().equals(savedToken);
     }
 
     private String readToken() {
         return rawText(editToken).trim();
-    }
-
-    private String readChatId() {
-        return rawText(editChatId).trim();
     }
 
     private static String rawText(TextInputEditText field) {

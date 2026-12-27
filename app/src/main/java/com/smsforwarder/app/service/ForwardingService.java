@@ -148,7 +148,6 @@ public class ForwardingService extends Service {
                 .setSmallIcon(R.drawable.ic_stat_forward)
                 .setContentTitle(getString(R.string.notification_title))
                 .setContentText(text)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(contentIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -157,7 +156,6 @@ public class ForwardingService extends Service {
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .addAction(R.drawable.ic_power, getString(R.string.notification_action_turn_off), stopPendingIntent)
                 .build();
     }
 }

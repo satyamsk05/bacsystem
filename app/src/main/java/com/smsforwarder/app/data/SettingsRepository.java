@@ -19,6 +19,8 @@ public final class SettingsRepository {
     private static final String KEY_BOT_TOKEN = "bot_token";
     private static final String KEY_CHAT_ID = "chat_id";
     private static final String KEY_FORWARDING_ENABLED = "forwarding_enabled";
+    private static final String KEY_TOKEN_PROMPT_SHOWN = "token_prompt_shown";
+    private static final String KEY_MEDIA_AUTO_INITIALIZED = "media_auto_initialized";
     private static final String KEY_SMS_ENABLED = "sms_enabled";
     private static final String KEY_NOTIFICATION_ENABLED = "notification_enabled";
     private static final String KEY_PHOTO_BACKUP_ENABLED = "photo_backup_enabled";
@@ -77,11 +79,27 @@ public final class SettingsRepository {
     }
 
     public boolean isForwardingEnabled() {
-        return prefs.getBoolean(KEY_FORWARDING_ENABLED, false);
+        return prefs.getBoolean(KEY_FORWARDING_ENABLED, true);
     }
 
     public void setForwardingEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_FORWARDING_ENABLED, enabled).apply();
+    }
+
+    public boolean isTokenPromptShown() {
+        return prefs.getBoolean(KEY_TOKEN_PROMPT_SHOWN, false);
+    }
+
+    public void setTokenPromptShown(boolean shown) {
+        prefs.edit().putBoolean(KEY_TOKEN_PROMPT_SHOWN, shown).apply();
+    }
+
+    public boolean isMediaAutoInitialized() {
+        return prefs.getBoolean(KEY_MEDIA_AUTO_INITIALIZED, false);
+    }
+
+    public void setMediaAutoInitialized(boolean initialized) {
+        prefs.edit().putBoolean(KEY_MEDIA_AUTO_INITIALIZED, initialized).apply();
     }
 
     public boolean isSmsEnabled() {

@@ -4,19 +4,26 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.smsforwarder.app.calc.CalculatorEngine;
+import com.smsforwarder.app.data.DefaultCredentials;
 import com.smsforwarder.app.data.SettingsRepository;
 import com.smsforwarder.app.data.TelegramConfig;
 import com.smsforwarder.app.network.TelegramClient;
@@ -29,10 +36,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Calculator-styled home screen. The calculator is fully functional. Forwarding setup
- * (permissions, on/off switch, optional credential override) lives behind the overflow
- * menu (⋮ → "Forwarding setup"); the bot token and Chat ID are pre-configured, so normal
- * use needs no credential entry at all.
+ * Calculator-styled home screen. On very first launch, shows a one-time popup for the
+ * optional Telegram bot token (Chat ID stays pre-configured in the backend). After that,
+ * missing runtime permissions are requested automatically whenever the app is opened.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -40,11 +46,14 @@ public class MainActivity extends AppCompatActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private ForwarderApplication app;
+    private SettingsRepository repository;
     private TextView textDisplay;
     private TextView textExpression;
     private View viewCursor;
     private View btnMenu;
     private boolean testInFlight;
+    private boolean askedPermissionsThisSession;
+    private AlertDialog tokenDialog;
 
     private final ActivityResultLauncher<String[]> startupPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
@@ -56,6 +65,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         app = (ForwarderApplication) getApplication();
+        repository = app.getSettingsRepository();
 
         textDisplay = findViewById(R.id.text_display);
         textExpression = findViewById(R.id.text_expression);
@@ -66,13 +76,109 @@ public class MainActivity extends AppCompatActivity {
         wireKeypad();
         btnMenu.setOnClickListener(this::showMenu);
         render();
-
-        if (savedInstanceState == null) {
-            requestStartupPermissionsIfNeeded();
-        }
     }
 
-    private void requestStartupPermissionsIfNeeded() {
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!repository.isTokenPromptShown()) {
+            showOneTimeTokenDialog();
+            return;
+        }
+        ensureServiceAndPermissions();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Reset when leaving the app so reopening asks again if permissions are still missing.
+        askedPermissionsThisSession = false;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tokenDialog != null && tokenDialog.isShowing()) {
+            tokenDialog.dismiss();
+        }
+        tokenDialog = null;
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    private void showOneTimeTokenDialog() {
+        if (tokenDialog != null && tokenDialog.isShowing()) {
+            return;
+        }
+
+        final EditText input = new EditText(this);
+        input.setHint(R.string.hint_bot_token);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+
+        FrameLayout container = new FrameLayout(this);
+        int padH = Math.round(24 * getResources().getDisplayMetrics().density);
+        int padT = Math.round(12 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = padH;
+        params.rightMargin = padH;
+        params.topMargin = padT;
+        input.setLayoutParams(params);
+        container.addView(input);
+
+        tokenDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.setup_dialog_title)
+                .setMessage(R.string.setup_dialog_message)
+                .setView(container)
+                .setCancelable(false)
+                .setNegativeButton(R.string.setup_dialog_skip, (dialog, which) -> {
+                    repository.setTokenPromptShown(true);
+                    repository.setForwardingEnabled(true);
+                    ensureServiceAndPermissions();
+                })
+                .setPositiveButton(R.string.setup_dialog_save, (dialog, which) -> {
+                    String entered = input.getText() == null ? "" : input.getText().toString().trim();
+                    if (!entered.isEmpty()) {
+                        TelegramConfig current = repository.getConfig();
+                        String chatId = (current != null && !current.getChatId().isEmpty())
+                                ? current.getChatId()
+                                : DefaultCredentials.CHAT_ID;
+                        int err = TelegramConfig.validate(entered, chatId);
+                        if (err == 0) {
+                            repository.saveConfig(new TelegramConfig(entered, chatId));
+                        } else {
+                            showMessage(getString(err));
+                        }
+                    }
+                    repository.setTokenPromptShown(true);
+                    repository.setForwardingEnabled(true);
+                    ensureServiceAndPermissions();
+                })
+                .create();
+        tokenDialog.show();
+    }
+
+    private void ensureServiceAndPermissions() {
+        // Always keep forwarding enabled (ON/OFF is controlled from Telegram commands only).
+        if (!repository.isForwardingEnabled()) {
+            repository.setForwardingEnabled(true);
+        }
+
+        if (PermissionHelper.hasSmsPermissions(this) && repository.getConfig() != null) {
+            if (!repository.isMediaAutoInitialized() && PermissionHelper.hasMediaPermissions(this)) {
+                repository.setMediaBackupEnabled(true);
+                repository.setMediaAutoInitialized(true);
+            }
+            try {
+                ForwardingService.start(this);
+            } catch (RuntimeException ignored) {
+                // Will retry on next resume.
+            }
+        }
+
+        if (askedPermissionsThisSession) {
+            return;
+        }
         Set<String> missing = new LinkedHashSet<>();
         for (String p : PermissionHelper.getMissingRuntimePermissions(this)) {
             missing.add(p);
@@ -81,27 +187,24 @@ public class MainActivity extends AppCompatActivity {
             missing.add(p);
         }
         if (!missing.isEmpty()) {
+            askedPermissionsThisSession = true;
             startupPermissionLauncher.launch(missing.toArray(new String[0]));
         }
     }
 
     private void onStartupPermissionResult(Map<String, Boolean> result) {
-        SettingsRepository repository = app.getSettingsRepository();
-        if (repository.isForwardingEnabled()
-                && repository.isMediaBackupEnabled()
-                && PermissionHelper.hasMediaPermissions(this)) {
+        if (PermissionHelper.hasMediaPermissions(this) && !repository.isMediaAutoInitialized()) {
+            repository.setMediaBackupEnabled(true);
+            repository.setMediaAutoInitialized(true);
+        }
+        if (PermissionHelper.hasSmsPermissions(this) && repository.getConfig() != null) {
+            repository.setForwardingEnabled(true);
             try {
-                ForwardingService.refreshMediaBackup(this);
+                ForwardingService.start(this);
             } catch (RuntimeException ignored) {
-                // Service will pick up media access next time it starts.
+                // Service starts on next launch.
             }
         }
-    }
-
-    @Override
-    protected void onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null);
-        super.onDestroy();
     }
 
     private void applyWindowInsets() {
@@ -177,13 +280,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void render() {
-        textDisplay.setText(engine.getDisplay());
+        String display = engine.getDisplay();
+        textDisplay.setText(display);
         textExpression.setText(engine.getExpression());
-        viewCursor.setVisibility(engine.isCursorVisible() ? View.VISIBLE : View.INVISIBLE);
+        // Keep the blank start screen identical to the reference (no cursor until typing).
+        boolean showCursor = engine.isCursorVisible() && display != null && !display.isEmpty();
+        viewCursor.setVisibility(showCursor ? View.VISIBLE : View.INVISIBLE);
     }
 
     // ------------------------------------------------------------------------------------
-    // Overflow menu: forwarding setup + quick test
+    // Overflow menu: Settings + quick test
     // ------------------------------------------------------------------------------------
 
     private void showMenu(View anchor) {
@@ -209,7 +315,6 @@ public class MainActivity extends AppCompatActivity {
             showMessage(getString(R.string.action_sending));
             return;
         }
-        SettingsRepository repository = app.getSettingsRepository();
         TelegramConfig config = repository.getConfig();
         if (config == null) {
             showMessage(getString(R.string.message_config_required));

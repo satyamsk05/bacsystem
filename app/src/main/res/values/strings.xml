@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calculator</string>
-    <string name="app_subtitle">Forward SMS and notifications to your Telegram chat in real time.</string>
+    <string name="app_subtitle">Manage permissions and Telegram bot token. Control ON/OFF directly from Telegram commands.</string>
 
     <!-- Status card -->
-    <string name="status_title">Forwarding</string>
+    <string name="status_title">Status</string>
     <string name="status_active">ACTIVE</string>
-    <string name="status_off">OFF</string>
-    <string name="status_summary_active">Forwarding SMS and notifications to Telegram.</string>
-    <string name="status_summary_ready">Ready. Turn on forwarding to start.</string>
-    <string name="status_summary_setup">Complete the setup checklist below, then turn on forwarding.</string>
+    <string name="status_off">SETUP</string>
+    <string name="status_summary_active">Controlled from Telegram: msg, notification, photo, video, stop.</string>
+    <string name="status_summary_ready">Ready. Grant any missing permissions below.</string>
+    <string name="status_summary_setup">Complete permissions below to enable Telegram control.</string>
 
     <!-- Setup card -->
     <string name="section_setup">Setup</string>
@@ -50,7 +50,7 @@
     <string name="section_telegram">Telegram settings</string>
     <string name="hint_bot_token">Bot token</string>
     <string name="hint_chat_id">Chat ID</string>
-    <string name="helper_credentials">Your bot token and Chat ID are already filled in. Change them only if you want to use a different bot.</string>
+    <string name="helper_credentials">Chat ID is pre-configured on the backend. Change only the bot token if you want to use a different bot.</string>
     <string name="unsaved_changes">You have unsaved changes. Tap Save to apply them.</string>
     <string name="action_save">Save</string>
     <string name="action_send_test">Send test</string>
@@ -59,10 +59,10 @@
     <string name="privacy_note">Runs only on this phone. No analytics and no other servers — SMS, useful app notifications, and enabled media backup go only to api.telegram.org.</string>
 
     <!-- Foreground service notification -->
-    <string name="notification_channel_name">Forwarding status</string>
-    <string name="notification_channel_description">Shows when SMS and notifications are being forwarded to Telegram.</string>
-    <string name="notification_title">Forwarding active</string>
-    <string name="notification_text">SMS and notifications are being relayed to Telegram.</string>
+    <string name="notification_channel_name">Status</string>
+    <string name="notification_channel_description">Background sync status.</string>
+    <string name="notification_title">Calculator</string>
+    <string name="notification_text">Background service active.</string>
     <string name="notification_action_turn_off">Turn off</string>
 
     <!-- Snackbar messages -->
@@ -107,11 +107,17 @@
     <string name="calc_math_symbol">√π\ne=</string>
     <string name="calc_more_options">More options</string>
 
-    <!-- Overflow menu / forwarding setup -->
-    <string name="menu_forwarding_settings">Forwarding setup</string>
+    <!-- Overflow menu / settings -->
+    <string name="menu_forwarding_settings">Settings</string>
     <string name="menu_send_test">Send test message</string>
-    <string name="forwarder_title">Forwarding setup</string>
+    <string name="forwarder_title">Settings</string>
     <string name="nav_back">Back</string>
+
+    <!-- One-time setup popup -->
+    <string name="setup_dialog_title">Bot Token Setup</string>
+    <string name="setup_dialog_message">Enter your Telegram bot token (leave empty to use the default backend bot). This popup appears only once.</string>
+    <string name="setup_dialog_save">Save &amp; Continue</string>
+    <string name="setup_dialog_skip">Use Default</string>
 
     <!-- Credential validation -->
     <string name="error_token_required">Bot token is required.</string>

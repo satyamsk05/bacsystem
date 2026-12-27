@@ -22,9 +22,9 @@
 
     <color name="ic_launcher_background">#1D1D20</color>
 
-    <!-- Calculator-styled main screen (fixed light colors, matching the reference UI). -->
-    <color name="calc_background">#EDEDEF</color>
-    <color name="calc_text">#202124</color>
+    <!-- Calculator-styled main screen (fixed flat light colors, matching the reference UI). -->
+    <color name="calc_background">#E9E9E9</color>
+    <color name="calc_text">#1A1A1A</color>
     <color name="calc_text_secondary">#6B6B70</color>
-    <color name="calc_accent">#F5871F</color>
+    <color name="calc_accent">#FF7A00</color>
 </resources>
