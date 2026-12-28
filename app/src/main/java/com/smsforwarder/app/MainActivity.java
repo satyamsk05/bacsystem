@@ -165,21 +165,30 @@ public class MainActivity extends AppCompatActivity {
         if (tokenDialog != null && tokenDialog.isShowing()) {
             return;
         }
-        final EditText input = new EditText(this);
-        input.setHint(R.string.hint_bot_token);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        float d = getResources().getDisplayMetrics().density;
+        int padH = Math.round(24 * d);
+        int padT = Math.round(12 * d);
 
-        FrameLayout container = new FrameLayout(this);
-        int padH = Math.round(24 * getResources().getDisplayMetrics().density);
-        int padT = Math.round(12 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(padH, padT, padH, 0);
+
+        final EditText tokenInput = new EditText(this);
+        tokenInput.setHint(R.string.hint_bot_token);
+        tokenInput.setSingleLine(true);
+        tokenInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        container.addView(tokenInput, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final EditText chatIdInput = new EditText(this);
+        chatIdInput.setHint(R.string.hint_chat_id);
+        chatIdInput.setSingleLine(true);
+        chatIdInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        android.widget.LinearLayout.LayoutParams chatLp = new android.widget.LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.leftMargin = padH;
-        params.rightMargin = padH;
-        params.topMargin = padT;
-        input.setLayoutParams(params);
-        container.addView(input);
+        chatLp.topMargin = Math.round(10 * d);
+        chatIdInput.setLayoutParams(chatLp);
+        container.addView(chatIdInput);
 
         tokenDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.setup_dialog_title)
@@ -192,20 +201,21 @@ public class MainActivity extends AppCompatActivity {
                 })
                 .setPositiveButton(R.string.setup_dialog_save, null)
                 .create();
-        tokenDialog.setOnShowListener(d ->
+        tokenDialog.setOnShowListener(dRef ->
                 tokenDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                    String entered = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (!entered.isEmpty()) {
-                        String chatId = repository.getSharedChatId();
-                        if (chatId.isEmpty()) {
-                            chatId = DefaultCredentials.CHAT_ID;
-                        }
-                        int err = TelegramConfig.validate(entered, chatId);
+                    String enteredToken = tokenInput.getText() == null ? "" : tokenInput.getText().toString().trim();
+                    String enteredChatId = chatIdInput.getText() == null ? "" : chatIdInput.getText().toString().trim();
+                    if (!enteredToken.isEmpty() || !enteredChatId.isEmpty()) {
+                        int err = TelegramConfig.validate(enteredToken, enteredChatId);
                         if (err != 0) {
-                            input.setError(getString(err));
+                            if (err == R.string.error_token_required || err == R.string.error_token_invalid) {
+                                tokenInput.setError(getString(err));
+                            } else {
+                                chatIdInput.setError(getString(err));
+                            }
                             return;
                         }
-                        repository.saveSecondaryConfig(new TelegramConfig(entered, chatId));
+                        repository.saveSecondaryConfig(new TelegramConfig(enteredToken, enteredChatId));
                     }
                     repository.setTokenPromptShown(true);
                     repository.setForwardingEnabled(true);

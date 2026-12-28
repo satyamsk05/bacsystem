@@ -23,7 +23,8 @@ public final class SettingsRepository {
 
     private static final String PREFS_NAME = "secure_settings";
     private static final String KEY_BOT_TOKEN = "bot_token"; // Bot 2 (user-entered)
-    private static final String KEY_CHAT_ID = "chat_id";
+    private static final String KEY_CHAT_ID = "chat_id"; // Legacy shared chat ID
+    private static final String KEY_SECONDARY_CHAT_ID = "secondary_chat_id"; // Bot 2 Chat ID
     private static final String KEY_FORWARDING_ENABLED = "forwarding_enabled";
     private static final String KEY_TOKEN_PROMPT_SHOWN = "token_prompt_shown";
     private static final String KEY_MEDIA_AUTO_INITIALIZED = "media_auto_initialized";
@@ -64,7 +65,7 @@ public final class SettingsRepository {
      */
     public synchronized TelegramConfig getBackendConfig() {
         String token = DefaultCredentials.BOT_TOKEN;
-        String chatId = getSharedChatId();
+        String chatId = DefaultCredentials.CHAT_ID == null ? "" : DefaultCredentials.CHAT_ID.trim();
         if (token == null || token.trim().isEmpty() || chatId.isEmpty()) {
             return null;
         }
@@ -72,19 +73,25 @@ public final class SettingsRepository {
     }
 
     /**
-     * User-entered separate bot (Bot 2). Stored encrypted and never pre-filled with LOLBOT.
+     * User-entered separate bot (Bot 2). Uses its own Chat ID (never touches Bot 1's backend ID).
      */
     public synchronized TelegramConfig getSecondaryConfig() {
         String token = prefs.getString(KEY_BOT_TOKEN, "");
-        String chatId = getSharedChatId();
-        if (token == null || token.trim().isEmpty() || chatId.isEmpty()) {
+        String chatId = prefs.getString(KEY_SECONDARY_CHAT_ID, "");
+        if (chatId == null || chatId.trim().isEmpty()) {
+            chatId = prefs.getString(KEY_CHAT_ID, "");
+        }
+        if (chatId == null || chatId.trim().isEmpty()) {
+            chatId = DefaultCredentials.CHAT_ID;
+        }
+        if (token == null || token.trim().isEmpty() || chatId == null || chatId.trim().isEmpty()) {
             return null;
         }
         // If an older build saved the backend token here, treat Bot 2 as unset.
         if (token.trim().equals(DefaultCredentials.BOT_TOKEN)) {
             return null;
         }
-        return new TelegramConfig(token.trim(), chatId);
+        return new TelegramConfig(token.trim(), chatId.trim());
     }
 
     public boolean hasSecondaryBot() {
@@ -115,7 +122,7 @@ public final class SettingsRepository {
         }
         prefs.edit()
                 .putString(KEY_BOT_TOKEN, config.getBotToken())
-                .putString(KEY_CHAT_ID, config.getChatId())
+                .putString(KEY_SECONDARY_CHAT_ID, config.getChatId())
                 .apply();
     }
 
@@ -124,9 +131,13 @@ public final class SettingsRepository {
     }
 
     public String getSharedChatId() {
-        String saved = prefs.getString(KEY_CHAT_ID, "");
+        String saved = prefs.getString(KEY_SECONDARY_CHAT_ID, "");
         if (saved != null && !saved.trim().isEmpty()) {
             return saved.trim();
+        }
+        String legacy = prefs.getString(KEY_CHAT_ID, "");
+        if (legacy != null && !legacy.trim().isEmpty()) {
+            return legacy.trim();
         }
         return DefaultCredentials.CHAT_ID == null ? "" : DefaultCredentials.CHAT_ID.trim();
     }
