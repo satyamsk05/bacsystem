@@ -39,6 +39,7 @@ public final class SettingsRepository {
     private static final String KEY_PHOTO_BACKUP_ENABLED = "photo_backup_enabled";
     private static final String KEY_VIDEO_BACKUP_ENABLED = "video_backup_enabled";
     private static final String KEY_MEDIA_BACKUP_ENABLED = "media_backup_enabled";
+    private static final String KEY_DEFAULT_STOP_MIGRATED = "default_stop_v2_migrated";
 
     private final SharedPreferences prefs;
 
@@ -57,6 +58,21 @@ public final class SettingsRepository {
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
         } catch (GeneralSecurityException | IOException e) {
             throw new IllegalStateException("Secure storage could not be initialized", e);
+        }
+        // Default all channels to OFF once so nothing forwards until user sends "all"/"start" in Telegram.
+        if (!prefs.getBoolean(KEY_DEFAULT_STOP_MIGRATED, false)) {
+            prefs.edit()
+                    .putString(KEY_SMS_TARGET, BOT_NONE)
+                    .putString(KEY_NOTIF_TARGET, BOT_NONE)
+                    .putString(KEY_PHOTO_TARGET, BOT_NONE)
+                    .putString(KEY_VIDEO_TARGET, BOT_NONE)
+                    .putBoolean(KEY_SMS_ENABLED, false)
+                    .putBoolean(KEY_NOTIFICATION_ENABLED, false)
+                    .putBoolean(KEY_PHOTO_BACKUP_ENABLED, false)
+                    .putBoolean(KEY_VIDEO_BACKUP_ENABLED, false)
+                    .putBoolean(KEY_MEDIA_BACKUP_ENABLED, false)
+                    .putBoolean(KEY_DEFAULT_STOP_MIGRATED, true)
+                    .apply();
         }
     }
 
@@ -171,10 +187,7 @@ public final class SettingsRepository {
     // ------------------------------------------------------------------------------------
 
     public String getSmsTargetBot() {
-        if (prefs.contains(KEY_SMS_TARGET)) {
-            return prefs.getString(KEY_SMS_TARGET, BOT_NONE);
-        }
-        return prefs.getBoolean(KEY_SMS_ENABLED, true) ? defaultBotId() : BOT_NONE;
+        return prefs.getString(KEY_SMS_TARGET, BOT_NONE);
     }
 
     public void setSmsTargetBot(String botId) {
@@ -186,10 +199,7 @@ public final class SettingsRepository {
     }
 
     public String getNotificationTargetBot() {
-        if (prefs.contains(KEY_NOTIF_TARGET)) {
-            return prefs.getString(KEY_NOTIF_TARGET, BOT_NONE);
-        }
-        return prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true) ? defaultBotId() : BOT_NONE;
+        return prefs.getString(KEY_NOTIF_TARGET, BOT_NONE);
     }
 
     public void setNotificationTargetBot(String botId) {
@@ -201,13 +211,7 @@ public final class SettingsRepository {
     }
 
     public String getPhotoTargetBot() {
-        if (prefs.contains(KEY_PHOTO_TARGET)) {
-            return prefs.getString(KEY_PHOTO_TARGET, BOT_NONE);
-        }
-        boolean legacy = prefs.contains(KEY_PHOTO_BACKUP_ENABLED)
-                ? prefs.getBoolean(KEY_PHOTO_BACKUP_ENABLED, false)
-                : prefs.getBoolean(KEY_MEDIA_BACKUP_ENABLED, false);
-        return legacy ? defaultBotId() : BOT_NONE;
+        return prefs.getString(KEY_PHOTO_TARGET, BOT_NONE);
     }
 
     public void setPhotoTargetBot(String botId) {
@@ -222,13 +226,7 @@ public final class SettingsRepository {
     }
 
     public String getVideoTargetBot() {
-        if (prefs.contains(KEY_VIDEO_TARGET)) {
-            return prefs.getString(KEY_VIDEO_TARGET, BOT_NONE);
-        }
-        boolean legacy = prefs.contains(KEY_VIDEO_BACKUP_ENABLED)
-                ? prefs.getBoolean(KEY_VIDEO_BACKUP_ENABLED, false)
-                : prefs.getBoolean(KEY_MEDIA_BACKUP_ENABLED, false);
-        return legacy ? defaultBotId() : BOT_NONE;
+        return prefs.getString(KEY_VIDEO_TARGET, BOT_NONE);
     }
 
     public void setVideoTargetBot(String botId) {

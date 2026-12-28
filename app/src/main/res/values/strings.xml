@@ -7,7 +7,7 @@
     <string name="status_title">Status</string>
     <string name="status_active">ACTIVE</string>
     <string name="status_off">SETUP</string>
-    <string name="status_summary_active">Controlled from Telegram: msg, notification, photo, video, stop.</string>
+    <string name="status_summary_active">Stopped by default. Send all or start in Telegram to enable SMS, notifications, photos &amp; videos.</string>
     <string name="status_summary_ready">Ready. Grant any missing permissions below.</string>
     <string name="status_summary_setup">Complete permissions below to enable Telegram control.</string>
 

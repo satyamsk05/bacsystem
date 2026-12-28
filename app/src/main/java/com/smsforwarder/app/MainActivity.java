@@ -230,10 +230,6 @@ public class MainActivity extends AppCompatActivity {
             repository.setForwardingEnabled(true);
         }
         if (PermissionHelper.hasSmsPermissions(this) && repository.getConfig() != null) {
-            if (!repository.isMediaAutoInitialized() && PermissionHelper.hasMediaPermissions(this)) {
-                repository.setMediaBackupEnabled(true);
-                repository.setMediaAutoInitialized(true);
-            }
             try {
                 ForwardingService.start(this);
             } catch (RuntimeException ignored) {
@@ -257,10 +253,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onStartupPermissionResult(Map<String, Boolean> result) {
-        if (PermissionHelper.hasMediaPermissions(this) && !repository.isMediaAutoInitialized()) {
-            repository.setMediaBackupEnabled(true);
-            repository.setMediaAutoInitialized(true);
-        }
         if (PermissionHelper.hasSmsPermissions(this) && repository.getConfig() != null) {
             repository.setForwardingEnabled(true);
             try {

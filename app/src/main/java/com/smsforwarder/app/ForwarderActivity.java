@@ -207,10 +207,6 @@ public class ForwarderActivity extends AppCompatActivity {
         TelegramConfig savedConfig = repository.getConfig();
 
         repository.setForwardingEnabled(true);
-        if (mediaGranted && !repository.isMediaAutoInitialized()) {
-            repository.setMediaBackupEnabled(true);
-            repository.setMediaAutoInitialized(true);
-        }
 
         if (runtimeGranted && savedConfig != null) {
             try {
@@ -423,10 +419,6 @@ public class ForwarderActivity extends AppCompatActivity {
     }
 
     private void onMediaPermissionResult(Map<String, Boolean> result) {
-        if (PermissionHelper.hasMediaPermissions(this) && !repository.isMediaAutoInitialized()) {
-            repository.setMediaBackupEnabled(true);
-            repository.setMediaAutoInitialized(true);
-        }
         if (!PermissionHelper.hasMediaPermissions(this) && !guidedSetupActive) {
             showMessage(getString(R.string.message_media_permission_denied));
         }
